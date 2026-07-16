@@ -1,0 +1,111 @@
+import AppKit
+import XCTest
+@testable import EdgePasteboard
+
+final class ClipboardModelTests: XCTestCase {
+    func testClipboardKindsHaveStablePresentationMetadata() {
+        XCTAssertEqual(ClipboardKind.allCases.map(\.rawValue), [
+            "text", "code", "link", "image", "file"
+        ])
+        XCTAssertEqual(ClipboardKind.code.symbolName, "chevron.left.forwardslash.chevron.right")
+        XCTAssertEqual(ClipboardKind.file.title, "文件")
+    }
+
+    func testDemoContentIncludesDeterministicClipboardKinds() {
+        let items = DemoContent.items(now: Date(timeIntervalSince1970: 1_700_000_000))
+
+        XCTAssertFalse(items.isEmpty)
+        XCTAssertEqual(items.first?.title, "随时找回刚刚复制的内容")
+        XCTAssertTrue(items.contains(where: { $0.kind == .file }))
+        XCTAssertTrue(items.contains(where: { $0.kind == .image }))
+        XCTAssertTrue(items.contains(where: \.isPinned))
+    }
+
+    func testClassifierRecognizesLinkCodeAndText() {
+        XCTAssertEqual(
+            ClipboardClassifier.kind(for: "https://developer.apple.com/design/"),
+            .link
+        )
+        XCTAssertEqual(
+            ClipboardClassifier.kind(for: "import AppKit\nstruct Card {\n    let title: String\n}"),
+            .code
+        )
+        XCTAssertEqual(ClipboardClassifier.kind(for: "随时找回刚刚复制的内容"), .text)
+    }
+
+    func testClipboardItemDecodesLegacyPayloadWithoutBookmark() throws {
+        let legacyJSON = """
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "file",
+          "title": "Legacy.txt",
+          "content": "/Users/Shared/Legacy.txt",
+          "sourceApplication": "Finder",
+          "sourceBundleIdentifier": "com.apple.finder",
+          "createdAt": 0,
+          "imagePNGData": null,
+          "filePath": "/Users/Shared/Legacy.txt",
+          "isPinned": false
+        }
+        """
+
+        let item = try JSONDecoder().decode(ClipboardItem.self, from: Data(legacyJSON.utf8))
+
+        XCTAssertEqual(item.displayTitle, "Legacy.txt")
+        XCTAssertNil(item.fileBookmarkData)
+        XCTAssertFalse(item.isPinned)
+    }
+
+    @MainActor
+    func testImageRestoreLoadsPayloadAndCompletes() async {
+        let pasteboard = NSPasteboard(
+            name: NSPasteboard.Name("EdgePasteboardTests.\(UUID().uuidString)")
+        )
+        let monitor = ClipboardMonitor(pasteboard: pasteboard)
+        let payload = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A])
+        let item = ClipboardItem(
+            id: UUID(),
+            kind: .image,
+            title: "测试图片",
+            content: "图片",
+            sourceApplication: "Tests",
+            sourceBundleIdentifier: nil,
+            createdAt: Date(),
+            imagePNGData: payload,
+            filePath: nil,
+            isPinned: false
+        )
+
+        await withCheckedContinuation { continuation in
+            monitor.restore(item, plainText: false) {
+                continuation.resume()
+            }
+        }
+
+        XCTAssertEqual(pasteboard.data(forType: .png), payload)
+    }
+
+    @MainActor
+    func testReturnActivationUsesTheSelectedClipboardItem() {
+        let controller = ClipboardTrayViewController()
+        _ = controller.view
+        let items = DemoContent.items(now: Date(timeIntervalSince1970: 1_700_000_000))
+        var activatedItem: ClipboardItem?
+        var requestedPlainText = true
+        controller.onActivateItem = { item, plainText in
+            activatedItem = item
+            requestedPlainText = plainText
+        }
+
+        controller.update(items: items)
+        controller.activateSelected(plainText: false)
+
+        XCTAssertEqual(activatedItem?.id, items[0].id)
+        XCTAssertFalse(requestedPlainText)
+    }
+
+    @MainActor
+    func testCopyAndPasteSystemSoundsAreAvailable() {
+        XCTAssertTrue(ClipboardSoundPlayer.requiredSystemSoundsAreAvailable)
+    }
+}

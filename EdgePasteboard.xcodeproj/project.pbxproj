@@ -1,0 +1,614 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		010000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000010 /* Assets.xcassets */; };
+		010000000000000000000009 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000009 /* AppIcon.icns */; };
+		01000000000000000000000A /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000020 /* AppKit.framework */; };
+		01000000000000000000000B /* ApplicationServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000021 /* ApplicationServices.framework */; };
+		01000000000000000000000C /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000022 /* Carbon.framework */; };
+		01000000000000000000000D /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000023 /* UniformTypeIdentifiers.framework */; };
+		01000000000000000000000F /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000024 /* XCTest.framework */; };
+		010000000000000000000011 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000024 /* XCTest.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		030000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 090000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 080000000000000000000001;
+			remoteInfo = EdgePasteboard;
+		};
+		030000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 090000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 080000000000000000000001;
+			remoteInfo = EdgePasteboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		020000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		020000000000000000000009 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		020000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		020000000000000000000020 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		020000000000000000000021 /* ApplicationServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ApplicationServices.framework; path = System/Library/Frameworks/ApplicationServices.framework; sourceTree = SDKROOT; };
+		020000000000000000000022 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
+		020000000000000000000023 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
+		020000000000000000000024 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = Platforms/MacOSX.platform/Developer/Library/Frameworks/XCTest.framework; sourceTree = DEVELOPER_DIR; };
+		020000000000000000000040 /* EdgePasteboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EdgePasteboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		020000000000000000000041 /* EdgePasteboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EdgePasteboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		020000000000000000000042 /* EdgePasteboardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EdgePasteboardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		020000000000000000000050 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		020000000000000000000051 /* DirectDistribution.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = DirectDistribution.xcconfig; sourceTree = "<group>"; };
+		020000000000000000000052 /* AppStore.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppStore.xcconfig; sourceTree = "<group>"; };
+		020000000000000000000053 /* DirectDistribution.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DirectDistribution.entitlements; sourceTree = "<group>"; };
+		020000000000000000000054 /* AppStore.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AppStore.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		060000000000000000000002 /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Sources;
+			path = Sources/EdgePasteboard;
+			sourceTree = SOURCE_ROOT;
+		};
+		060000000000000000000004 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Tests;
+			path = Tests/EdgePasteboardTests;
+			sourceTree = SOURCE_ROOT;
+		};
+		060000000000000000000005 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = UITests;
+			path = UITests/EdgePasteboardUITests;
+			sourceTree = SOURCE_ROOT;
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		050000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01000000000000000000000A /* AppKit.framework in Frameworks */,
+				01000000000000000000000B /* ApplicationServices.framework in Frameworks */,
+				01000000000000000000000C /* Carbon.framework in Frameworks */,
+				01000000000000000000000D /* UniformTypeIdentifiers.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		050000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01000000000000000000000F /* XCTest.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		050000000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				010000000000000000000011 /* XCTest.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		060000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				060000000000000000000002 /* Sources */,
+				060000000000000000000003 /* Resources */,
+				060000000000000000000004 /* Tests */,
+				060000000000000000000005 /* UITests */,
+				060000000000000000000008 /* Config */,
+				060000000000000000000006 /* Frameworks */,
+				060000000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		060000000000000000000003 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000008 /* Info.plist */,
+				020000000000000000000009 /* AppIcon.icns */,
+				020000000000000000000010 /* Assets.xcassets */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = SOURCE_ROOT;
+		};
+		060000000000000000000006 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000020 /* AppKit.framework */,
+				020000000000000000000021 /* ApplicationServices.framework */,
+				020000000000000000000022 /* Carbon.framework */,
+				020000000000000000000023 /* UniformTypeIdentifiers.framework */,
+				020000000000000000000024 /* XCTest.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		060000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000040 /* EdgePasteboard.app */,
+				020000000000000000000041 /* EdgePasteboardTests.xctest */,
+				020000000000000000000042 /* EdgePasteboardUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		060000000000000000000008 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000050 /* Base.xcconfig */,
+				020000000000000000000051 /* DirectDistribution.xcconfig */,
+				020000000000000000000052 /* AppStore.xcconfig */,
+				020000000000000000000053 /* DirectDistribution.entitlements */,
+				020000000000000000000054 /* AppStore.entitlements */,
+			);
+			name = Config;
+			path = Config;
+			sourceTree = SOURCE_ROOT;
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		080000000000000000000001 /* EdgePasteboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D0000000000000000000002 /* Build configuration list for PBXNativeTarget "EdgePasteboard" */;
+			buildPhases = (
+				040000000000000000000001 /* Sources */,
+				050000000000000000000001 /* Frameworks */,
+				070000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				060000000000000000000002 /* Sources */,
+			);
+			name = EdgePasteboard;
+			productName = EdgePasteboard;
+			productReference = 020000000000000000000040 /* EdgePasteboard.app */;
+			productType = "com.apple.product-type.application";
+		};
+		080000000000000000000002 /* EdgePasteboardTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D0000000000000000000003 /* Build configuration list for PBXNativeTarget "EdgePasteboardTests" */;
+			buildPhases = (
+				040000000000000000000002 /* Sources */,
+				050000000000000000000002 /* Frameworks */,
+				070000000000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0A0000000000000000000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				060000000000000000000004 /* Tests */,
+			);
+			name = EdgePasteboardTests;
+			productName = EdgePasteboardTests;
+			productReference = 020000000000000000000041 /* EdgePasteboardTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		080000000000000000000003 /* EdgePasteboardUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D0000000000000000000004 /* Build configuration list for PBXNativeTarget "EdgePasteboardUITests" */;
+			buildPhases = (
+				040000000000000000000003 /* Sources */,
+				050000000000000000000003 /* Frameworks */,
+				070000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0A0000000000000000000002 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				060000000000000000000005 /* UITests */,
+			);
+			name = EdgePasteboardUITests;
+			productName = EdgePasteboardUITests;
+			productReference = 020000000000000000000042 /* EdgePasteboardUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		090000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					080000000000000000000001 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					080000000000000000000002 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 080000000000000000000001;
+					};
+					080000000000000000000003 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 080000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = 0D0000000000000000000001 /* Build configuration list for PBXProject "EdgePasteboard" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 060000000000000000000001;
+			productRefGroup = 060000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				080000000000000000000001 /* EdgePasteboard */,
+				080000000000000000000002 /* EdgePasteboardTests */,
+				080000000000000000000003 /* EdgePasteboardUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		070000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				010000000000000000000008 /* Assets.xcassets in Resources */,
+				010000000000000000000009 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		070000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		070000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		040000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		040000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		040000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0A0000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 080000000000000000000001 /* EdgePasteboard */;
+			targetProxy = 030000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		0A0000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 080000000000000000000001 /* EdgePasteboard */;
+			targetProxy = 030000000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0C0000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				EDGEPASTEBOARD_BUNDLE_IDENTIFIER = com.codex.edgepasteboard;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		0C0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEAD_CODE_STRIPPING = YES;
+				EDGEPASTEBOARD_BUNDLE_IDENTIFIER = com.codex.edgepasteboard;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		0C0000000000000000000003 /* AppStore */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEAD_CODE_STRIPPING = YES;
+				EDGEPASTEBOARD_BUNDLE_IDENTIFIER = com.codex.edgepasteboard;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = AppStore;
+		};
+		0C0000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000051 /* DirectDistribution.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/DirectDistribution.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = EdgePasteboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		0C0000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000051 /* DirectDistribution.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/DirectDistribution.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = EdgePasteboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		0C0000000000000000000013 /* AppStore */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000052 /* AppStore.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/AppStore.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = EdgePasteboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = AppStore;
+		};
+		0C0000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EdgePasteboard.app/Contents/MacOS/EdgePasteboard";
+			};
+			name = Debug;
+		};
+		0C0000000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EdgePasteboard.app/Contents/MacOS/EdgePasteboard";
+			};
+			name = Release;
+		};
+		0C0000000000000000000023 /* AppStore */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EdgePasteboard.app/Contents/MacOS/EdgePasteboard";
+			};
+			name = AppStore;
+		};
+		0C0000000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = EdgePasteboard;
+			};
+			name = Debug;
+		};
+		0C0000000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = EdgePasteboard;
+			};
+			name = Release;
+		};
+		0C0000000000000000000033 /* AppStore */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 020000000000000000000050 /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(EDGEPASTEBOARD_BUNDLE_IDENTIFIER).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = EdgePasteboard;
+			};
+			name = AppStore;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0D0000000000000000000001 /* Build configuration list for PBXProject "EdgePasteboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0000000000000000000001 /* Debug */,
+				0C0000000000000000000002 /* Release */,
+				0C0000000000000000000003 /* AppStore */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D0000000000000000000002 /* Build configuration list for PBXNativeTarget "EdgePasteboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0000000000000000000011 /* Debug */,
+				0C0000000000000000000012 /* Release */,
+				0C0000000000000000000013 /* AppStore */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D0000000000000000000003 /* Build configuration list for PBXNativeTarget "EdgePasteboardTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0000000000000000000021 /* Debug */,
+				0C0000000000000000000022 /* Release */,
+				0C0000000000000000000023 /* AppStore */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D0000000000000000000004 /* Build configuration list for PBXNativeTarget "EdgePasteboardUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0000000000000000000031 /* Debug */,
+				0C0000000000000000000032 /* Release */,
+				0C0000000000000000000033 /* AppStore */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 090000000000000000000001 /* Project object */;
+}
