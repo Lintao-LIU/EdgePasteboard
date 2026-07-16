@@ -105,6 +105,33 @@ final class ClipboardModelTests: XCTestCase {
     }
 
     @MainActor
+    func testEveryPresentationResetsSelectionToNewestItem() {
+        let controller = ClipboardTrayViewController()
+        _ = controller.view
+        let items = DemoContent.items(now: Date(timeIntervalSince1970: 1_700_000_000))
+        var activatedItem: ClipboardItem?
+        controller.onActivateItem = { item, _ in activatedItem = item }
+
+        controller.update(items: items)
+        let searchField = descendants(of: controller.view)
+            .compactMap { $0 as? NSSearchField }
+            .first
+        searchField?.stringValue = "Safari"
+        controller.controlTextDidChange(Notification(
+            name: NSControl.textDidChangeNotification,
+            object: searchField
+        ))
+        controller.selectNext(delta: 1)
+        controller.activateSelected(plainText: false)
+        XCTAssertEqual(activatedItem?.id, items[2].id)
+
+        controller.resetForPresentation()
+        controller.activateSelected(plainText: false)
+        XCTAssertEqual(searchField?.stringValue, "Safari")
+        XCTAssertEqual(activatedItem?.id, items[0].id)
+    }
+
+    @MainActor
     func testCopyAndPasteSystemSoundsAreAvailable() {
         XCTAssertTrue(ClipboardSoundPlayer.requiredSystemSoundsAreAvailable)
     }

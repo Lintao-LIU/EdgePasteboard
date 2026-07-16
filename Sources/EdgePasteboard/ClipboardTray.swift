@@ -983,6 +983,18 @@ final class ClipboardTrayViewController: NSViewController,
         applyFilter()
     }
 
+    /// Keeps filters intact while returning selection and scrolling to the first visible item.
+    func resetForPresentation() {
+        guard !visibleItems.isEmpty else { return }
+        let first = IndexPath(item: 0, section: 0)
+        let scrollPosition: NSCollectionView.ScrollPosition = currentPosition.isHorizontal
+            ? .leadingEdge
+            : .top
+        collectionView.deselectAll(nil)
+        collectionView.selectItems(at: [first], scrollPosition: scrollPosition)
+        collectionView.scrollToItems(at: [first], scrollPosition: scrollPosition)
+    }
+
     func setAutomaticPasteAvailable(_ isAvailable: Bool) {
         keyboardHint.stringValue = isAvailable
             ? "↩ 粘贴   ⌥↩ 纯文本   Esc 关闭"
@@ -1310,6 +1322,7 @@ final class ClipboardPanelController {
         viewController.restoreImageResourcesIfNeeded()
         panel.alphaValue = 0
         panel.orderFrontRegardless()
+        viewController.resetForPresentation()
         panel.makeKey()
         viewController.focusCards()
         NSAnimationContext.runAnimationGroup { context in
