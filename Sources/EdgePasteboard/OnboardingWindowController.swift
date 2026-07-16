@@ -1,11 +1,12 @@
 import AppKit
 
 @MainActor
-final class OnboardingWindowController: NSWindowController {
+final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     static let completionKey = "didCompleteOnboarding"
 
     var pasteboardState: () -> PasteboardAccessState = { .needsUserAction }
     var automaticPasteAvailable: () -> Bool = { false }
+    var automaticPasteEnabled: () -> Bool = { false }
     var currentPosition: () -> EdgePosition = { .bottom }
     var onRequestPasteboardAccess: (() -> Void)?
     var onOpenPrivacySettings: (() -> Void)?
@@ -18,6 +19,9 @@ final class OnboardingWindowController: NSWindowController {
     private let contentStack = NSStackView()
     private let pageControl = NSPageController()
     private var step = 0
+    private var automaticPasteRefreshTask: Task<Void, Never>?
+    private var lastRenderedAutomaticPasteAvailable: Bool?
+    private var lastRenderedAutomaticPasteEnabled: Bool?
 
     init() {
         let window = NSWindow(
@@ -40,6 +44,7 @@ final class OnboardingWindowController: NSWindowController {
     func show(step requestedStep: Int = 0) {
         step = min(max(requestedStep, 0), 3)
         renderStep()
+        startAutomaticPasteRefreshTask()
         showWindow(nil)
         window?.center()
         window?.makeKeyAndOrderFront(nil)
@@ -53,6 +58,7 @@ final class OnboardingWindowController: NSWindowController {
 
     private func configureWindow() {
         guard let window else { return }
+        window.delegate = self
         let root = NSView()
         root.translatesAutoresizingMaskIntoConstraints = false
         window.contentView = root
@@ -126,40 +132,87 @@ final class OnboardingWindowController: NSWindowController {
     }
 
     private func renderAutomaticPaste() {
-        contentStack.addArrangedSubview(symbolView("hand.tap"))
+        let available = automaticPasteAvailable()
+        let enabled = automaticPasteEnabled()
+        lastRenderedAutomaticPasteAvailable = available
+        lastRenderedAutomaticPasteEnabled = enabled
+
+        contentStack.addArrangedSubview(symbolView(
+            available ? "checkmark.circle.fill" : "hand.tap"
+        ))
         contentStack.addArrangedSubview(titleLabel("自动粘贴"))
         contentStack.addArrangedSubview(bodyLabel(
             "选择一条历史记录后，Edge Pasteboard 可以自动返回原应用并发送一次 ⌘V。"
         ))
-        let available = automaticPasteAvailable()
-        contentStack.addArrangedSubview(noteLabel(
-            available
-                ? "事件发布权限已允许。"
-                : "如果系统没有再次弹窗，请在“系统设置 → 隐私与安全性 → 辅助功能”中允许 Edge Pasteboard；列表中没有时可点 ＋ 添加当前安装的 App。"
-        ))
+        let status = noteLabel(available
+            ? (enabled
+                ? "✓ 已授权，自动粘贴已启用。"
+                : "✓ 已授权，点击下方按钮启用自动粘贴。")
+            : "如果系统没有再次弹窗，请在“系统设置 → 隐私与安全性 → 辅助功能”中允许 Edge Pasteboard；列表中没有时可点 ＋ 添加当前安装的 App。"
+        )
+        status.setAccessibilityIdentifier("automaticPasteAuthorizationStatus")
+        if available {
+            status.textColor = .systemGreen
+            status.font = .systemFont(ofSize: 12, weight: .semibold)
+        }
+        contentStack.addArrangedSubview(status)
         contentStack.addArrangedSubview(NSView())
 
         let buttons = buttonRow()
         let enable = NSButton(
-            title: available ? "已启用，继续" : "启用自动粘贴",
+            title: available
+                ? (enabled ? "继续" : "启用并继续")
+                : "启用自动粘贴",
             target: self,
-            action: #selector(requestAutomaticPaste)
+            action: available && enabled
+                ? #selector(nextStep)
+                : #selector(requestAutomaticPaste)
         )
         enable.bezelStyle = .rounded
         enable.keyEquivalent = "\r"
         enable.setAccessibilityLabel(enable.title)
+        enable.setAccessibilityIdentifier("automaticPastePrimaryAction")
         buttons.addArrangedSubview(enable)
         if !available {
             buttons.addArrangedSubview(secondaryButton(
                 "打开系统设置",
                 action: #selector(openAutomaticPasteSettings)
             ))
+            buttons.addArrangedSubview(secondaryButton(
+                "暂不启用",
+                action: #selector(skipAutomaticPaste)
+            ))
         }
-        buttons.addArrangedSubview(secondaryButton(
-            "暂不启用",
-            action: #selector(skipAutomaticPaste)
-        ))
         contentStack.addArrangedSubview(buttons)
+    }
+
+    private func startAutomaticPasteRefreshTask() {
+        automaticPasteRefreshTask?.cancel()
+        automaticPasteRefreshTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .milliseconds(500))
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                refreshAutomaticPasteStateIfNeeded()
+            }
+        }
+    }
+
+    private func refreshAutomaticPasteStateIfNeeded() {
+        guard step == 2, window?.isVisible == true else { return }
+        let available = automaticPasteAvailable()
+        let enabled = automaticPasteEnabled()
+        guard available != lastRenderedAutomaticPasteAvailable
+                || enabled != lastRenderedAutomaticPasteEnabled else { return }
+        renderStep()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        automaticPasteRefreshTask?.cancel()
+        automaticPasteRefreshTask = nil
     }
 
     private func renderShortcuts() {
@@ -265,12 +318,12 @@ final class OnboardingWindowController: NSWindowController {
     }
 
     @objc private func requestAutomaticPaste() {
-        if automaticPasteAvailable() {
-            nextStep()
-            return
-        }
         onRequestAutomaticPaste?()
-        automaticPasteAvailable() ? nextStep() : renderStep()
+        if automaticPasteAvailable(), automaticPasteEnabled() {
+            nextStep()
+        } else {
+            renderStep()
+        }
     }
 
     @objc private func openAutomaticPasteSettings() {
@@ -289,6 +342,8 @@ final class OnboardingWindowController: NSWindowController {
 
     @objc private func finish() {
         UserDefaults.standard.set(true, forKey: Self.completionKey)
+        automaticPasteRefreshTask?.cancel()
+        automaticPasteRefreshTask = nil
         window?.orderOut(nil)
         onFinish?()
     }

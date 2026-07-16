@@ -268,13 +268,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func postEventAccessGranted() -> Bool {
-        CGPreflightPostEventAccess()
+        CGPreflightPostEventAccess() || AXIsProcessTrusted()
     }
 
     @discardableResult
     private func requestAutomaticPasteAccess() -> Bool {
         didRequestPostEventThisSession = true
-        let granted = postEventAccessGranted() || CGRequestPostEventAccess()
+        var granted = postEventAccessGranted()
+        if !granted {
+            _ = CGRequestPostEventAccess()
+            granted = postEventAccessGranted()
+        }
+        if !granted {
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
+            granted = postEventAccessGranted()
+        }
         automaticPasteAvailable = granted
         updateAutomaticPastePresentation(granted)
         onboardingController?.refreshIfVisible()
@@ -285,7 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func refreshAutomaticPasteAccessInBackground() {
         Task { @MainActor [weak self] in
             let granted = await Task.detached(priority: .utility) {
-                CGPreflightPostEventAccess()
+                CGPreflightPostEventAccess() || AXIsProcessTrusted()
             }.value
             guard let self else { return }
             automaticPasteAvailable = granted
@@ -384,6 +393,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.pasteboardState = { [weak self] in self?.monitor.accessState ?? .needsUserAction }
         controller.automaticPasteAvailable = { [weak self] in
             self?.postEventAccessGranted() ?? false
+        }
+        controller.automaticPasteEnabled = { [weak self] in
+            self?.automaticPasteEnabled ?? false
         }
         controller.currentPosition = { [weak self] in self?.savedPosition ?? .bottom }
         controller.onRequestPasteboardAccess = { [weak self] in
@@ -685,7 +697,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             soundPlayer.prepare()
             monitor.refreshAccessState()
             let canPost = await Task.detached(priority: .utility) {
-                CGPreflightPostEventAccess()
+                CGPreflightPostEventAccess() || AXIsProcessTrusted()
             }.value
             automaticPasteAvailable = canPost
             updateAutomaticPastePresentation(canPost)

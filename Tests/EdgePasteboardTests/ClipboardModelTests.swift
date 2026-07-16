@@ -108,4 +108,35 @@ final class ClipboardModelTests: XCTestCase {
     func testCopyAndPasteSystemSoundsAreAvailable() {
         XCTAssertTrue(ClipboardSoundPlayer.requiredSystemSoundsAreAvailable)
     }
+
+    @MainActor
+    func testAutomaticPasteOnboardingRefreshesToCheckedStateWithoutSkip() {
+        let controller = OnboardingWindowController()
+        var permissionGranted = false
+        controller.automaticPasteAvailable = { permissionGranted }
+        controller.automaticPasteEnabled = { true }
+
+        controller.show(step: 2)
+        defer { controller.window?.close() }
+
+        var views = controller.window?.contentView.map(descendants) ?? []
+        var buttonTitles = views.compactMap { ($0 as? NSButton)?.title }
+        XCTAssertTrue(buttonTitles.contains("暂不启用"))
+
+        permissionGranted = true
+        controller.refreshIfVisible()
+
+        views = controller.window?.contentView.map(descendants) ?? []
+        let labels = views.compactMap { ($0 as? NSTextField)?.stringValue }
+        buttonTitles = views.compactMap { ($0 as? NSButton)?.title }
+
+        XCTAssertTrue(labels.contains("✓ 已授权，自动粘贴已启用。"))
+        XCTAssertTrue(buttonTitles.contains("继续"))
+        XCTAssertFalse(buttonTitles.contains("暂不启用"))
+    }
+
+    @MainActor
+    private func descendants(of view: NSView) -> [NSView] {
+        [view] + view.subviews.flatMap(descendants)
+    }
 }
