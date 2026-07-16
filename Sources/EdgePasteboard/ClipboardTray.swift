@@ -271,19 +271,8 @@ private final class ImageThumbnailCache {
 
         Task { @MainActor [weak self] in
             let thumbnail = await Task.detached(priority: .userInitiated) {
-                let maximumPixelSize = 640
-                guard let data = ClipboardImageStorage.data(for: item),
-                      let source = CGImageSourceCreateWithData(data as CFData, nil) else {
-                    return SendableThumbnail(image: nil)
-                }
-                let options: [CFString: Any] = [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceShouldCacheImmediately: true,
-                    kCGImageSourceThumbnailMaxPixelSize: maximumPixelSize
-                ]
                 return SendableThumbnail(
-                    image: CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+                    image: ClipboardImagePreviewLoader.thumbnail(for: item)
                 )
             }.value
             guard let self else { return }
@@ -299,6 +288,52 @@ private final class ImageThumbnailCache {
 
     func removeAllImages() {
         cache.removeAllObjects()
+    }
+}
+
+enum ClipboardImagePreviewLoader {
+    static func thumbnail(
+        for item: ClipboardItem,
+        maximumPixelSize: Int = 640
+    ) -> CGImage? {
+        if item.kind == .image {
+            guard let data = ClipboardImageStorage.data(for: item),
+                  let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+            return thumbnail(from: source, maximumPixelSize: maximumPixelSize)
+        }
+        guard item.isPreviewableImageFile, let filePath = item.filePath else { return nil }
+
+        var url = URL(fileURLWithPath: filePath)
+        if let bookmark = item.fileBookmarkData {
+            var stale = false
+            if let resolved = try? URL(
+                resolvingBookmarkData: bookmark,
+                options: [.withSecurityScope, .withoutUI],
+                relativeTo: nil,
+                bookmarkDataIsStale: &stale
+            ) {
+                url = resolved
+            }
+        }
+        let didAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess { url.stopAccessingSecurityScopedResource() }
+        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return thumbnail(from: source, maximumPixelSize: maximumPixelSize)
+    }
+
+    private static func thumbnail(
+        from source: CGImageSource,
+        maximumPixelSize: Int
+    ) -> CGImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maximumPixelSize
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }
 
@@ -559,6 +594,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
     private let imageGradient = BottomReadabilityGradientView()
     private var bodyView: ClipboardCardBodyView?
     private var currentKind: ClipboardKind?
+    private var currentUsesImagePreview = false
     private var standardBodyConstraints: [NSLayoutConstraint] = []
     private var imageBodyConstraints: [NSLayoutConstraint] = []
     private var isImageCard = false
@@ -661,11 +697,13 @@ final class ClipboardCardItem: NSCollectionViewItem {
 
     func configure(with item: ClipboardItem, shortcut: Int) {
         representedItemID = item.id
-        if currentKind != item.kind {
+        let usesImagePreview = item.kind == .image || item.isPreviewableImageFile
+        if currentKind != item.kind || currentUsesImagePreview != usesImagePreview {
             bodyView?.prepareForReuse()
             bodyView?.removeFromSuperview()
-            bodyView = makeBodyView(for: item.kind)
+            bodyView = makeBodyView(for: item, usesImagePreview: usesImagePreview)
             currentKind = item.kind
+            currentUsesImagePreview = usesImagePreview
             if let bodyView {
                 bodyHost.addSubview(bodyView)
                 NSLayoutConstraint.activate([
@@ -677,7 +715,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
             }
         }
 
-        setImageCard(item.kind == .image)
+        setImageCard(usesImagePreview)
         bodyView?.configure(with: item)
         timeLabel.stringValue = item.relativeTime
         shortcutLabel.stringValue = shortcut <= 9 ? "⌘\(shortcut)" : ""
@@ -701,7 +739,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
     }
 
     func releaseImageResources() {
-        guard currentKind == .image else { return }
+        guard currentUsesImagePreview else { return }
         bodyView?.prepareForReuse()
     }
 
@@ -711,6 +749,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
         bodyView?.removeFromSuperview()
         bodyView = nil
         currentKind = nil
+        currentUsesImagePreview = false
         representedItemID = nil
         sourceIconView.image = nil
         sourceIconView.toolTip = nil
@@ -724,21 +763,27 @@ final class ClipboardCardItem: NSCollectionViewItem {
         didSet { updateSelectionAppearance() }
     }
 
-    private func makeBodyView(for kind: ClipboardKind) -> ClipboardCardBodyView {
-        switch kind {
+    private func makeBodyView(
+        for item: ClipboardItem,
+        usesImagePreview: Bool
+    ) -> ClipboardCardBodyView {
+        if usesImagePreview {
+            return ImageCardBodyView(frame: .zero)
+        }
+        return switch item.kind {
         case .text:
             TextualCardBodyView(
-                symbolName: kind.symbolName,
+                symbolName: item.kind.symbolName,
                 font: .systemFont(ofSize: 13.5, weight: .medium)
             )
         case .code:
             TextualCardBodyView(
-                symbolName: kind.symbolName,
+                symbolName: item.kind.symbolName,
                 font: .monospacedSystemFont(ofSize: 12.5, weight: .regular)
             )
         case .link:
             TextualCardBodyView(
-                symbolName: kind.symbolName,
+                symbolName: item.kind.symbolName,
                 font: .systemFont(ofSize: 13, weight: .medium)
             )
         case .image:

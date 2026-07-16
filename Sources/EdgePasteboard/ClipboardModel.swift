@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 enum ClipboardKind: String, Codable, CaseIterable, Sendable {
     case text
@@ -78,6 +79,16 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     var fileIsAvailable: Bool {
         guard kind == .file, let filePath else { return false }
         return FileManager.default.fileExists(atPath: filePath)
+    }
+
+    var isPreviewableImageFile: Bool {
+        guard kind == .file,
+              let filePath,
+              !filePath.isEmpty else { return false }
+        let pathExtension = URL(fileURLWithPath: filePath).pathExtension
+        guard !pathExtension.isEmpty,
+              let type = UTType(filenameExtension: pathExtension) else { return false }
+        return type.conforms(to: .image)
     }
 }
 

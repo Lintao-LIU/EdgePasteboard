@@ -56,6 +56,46 @@ final class ClipboardModelTests: XCTestCase {
         XCTAssertFalse(item.isPinned)
     }
 
+    func testImageFileKeepsFileSemanticsAndGeneratesPreview() throws {
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: 8,
+            pixelsHigh: 6,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bitmapFormat: [],
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
+        let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EdgePasteboardPreview-\(UUID().uuidString).png")
+        try data.write(to: url, options: .atomic)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let item = ClipboardItem(
+            id: UUID(),
+            kind: .file,
+            title: url.lastPathComponent,
+            content: url.lastPathComponent,
+            sourceApplication: "Finder",
+            sourceBundleIdentifier: "com.apple.finder",
+            createdAt: Date(),
+            imagePNGData: nil,
+            filePath: url.path,
+            isPinned: false
+        )
+
+        XCTAssertEqual(item.kind, .file)
+        XCTAssertTrue(item.isPreviewableImageFile)
+        let thumbnail = ClipboardImagePreviewLoader.thumbnail(for: item, maximumPixelSize: 64)
+        XCTAssertEqual(thumbnail?.width, 8)
+        XCTAssertEqual(thumbnail?.height, 6)
+    }
+
     @MainActor
     func testImageRestoreLoadsPayloadAndCompletes() async {
         let pasteboard = NSPasteboard(
