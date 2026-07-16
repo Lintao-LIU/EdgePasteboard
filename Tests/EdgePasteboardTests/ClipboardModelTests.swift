@@ -97,6 +97,14 @@ final class ClipboardModelTests: XCTestCase {
     }
 
     @MainActor
+    func testClipboardCardHasNoGradientShadowOverlay() {
+        let card = ClipboardCardItem()
+        _ = card.view
+
+        XCTAssertFalse(descendants(of: card.view).contains { $0.layer is CAGradientLayer })
+    }
+
+    @MainActor
     func testImageRestoreLoadsPayloadAndCompletes() async {
         let pasteboard = NSPasteboard(
             name: NSPasteboard.Name("EdgePasteboardTests.\(UUID().uuidString)")

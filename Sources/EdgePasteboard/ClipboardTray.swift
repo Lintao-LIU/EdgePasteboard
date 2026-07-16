@@ -563,26 +563,6 @@ private final class FileCardBodyView: ClipboardCardBodyView {
 }
 
 @MainActor
-private final class BottomReadabilityGradientView: NSView {
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        let gradient = CAGradientLayer()
-        gradient.colors = [NSColor.clear.cgColor, NSColor.black.withAlphaComponent(0.62).cgColor]
-        gradient.locations = [0, 1]
-        layer = gradient
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    override func layout() {
-        super.layout()
-        layer?.frame = bounds
-    }
-}
-
-@MainActor
 final class ClipboardCardItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("ClipboardCardItem")
 
@@ -591,7 +571,6 @@ final class ClipboardCardItem: NSCollectionViewItem {
     private let timeLabel = NSTextField(labelWithString: "")
     private let shortcutLabel = NSTextField(labelWithString: "")
     private let pinView = NSImageView()
-    private let imageGradient = BottomReadabilityGradientView()
     private var bodyView: ClipboardCardBodyView?
     private var currentKind: ClipboardKind?
     private var currentUsesImagePreview = false
@@ -631,11 +610,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
         pinView.contentTintColor = .secondaryLabelColor
         pinView.translatesAutoresizingMaskIntoConstraints = false
 
-        imageGradient.translatesAutoresizingMaskIntoConstraints = false
-        imageGradient.isHidden = true
-
         root.addSubview(bodyHost)
-        root.addSubview(imageGradient)
         root.addSubview(timeLabel)
         root.addSubview(shortcutLabel)
         root.addSubview(pinView)
@@ -686,11 +661,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
             pinView.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             pinView.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
             pinView.widthAnchor.constraint(equalToConstant: 11),
-            pinView.heightAnchor.constraint(equalToConstant: 11),
-            imageGradient.leadingAnchor.constraint(equalTo: bodyHost.leadingAnchor),
-            imageGradient.trailingAnchor.constraint(equalTo: bodyHost.trailingAnchor),
-            imageGradient.bottomAnchor.constraint(equalTo: bodyHost.bottomAnchor),
-            imageGradient.heightAnchor.constraint(equalToConstant: 48)
+            pinView.heightAnchor.constraint(equalToConstant: 11)
         ])
         updateSelectionAppearance()
     }
@@ -803,7 +774,6 @@ final class ClipboardCardItem: NSCollectionViewItem {
             NSLayoutConstraint.deactivate(imageBodyConstraints)
             NSLayoutConstraint.activate(standardBodyConstraints)
         }
-        imageGradient.isHidden = !imageCard
         timeLabel.textColor = imageCard ? .white : .secondaryLabelColor
         shortcutLabel.textColor = imageCard ? .white : .secondaryLabelColor
         pinView.contentTintColor = imageCard ? .white : .secondaryLabelColor

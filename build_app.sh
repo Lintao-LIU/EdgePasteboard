@@ -15,21 +15,27 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-select_developer_id() {
-    local requested="${DEVELOPER_ID_APPLICATION:-}"
+select_signing_identity() {
+    local requested="${CODE_SIGN_IDENTITY:-${DEVELOPER_ID_APPLICATION:-}}"
     local identities
     identities="$(security find-identity -v -p codesigning 2>/dev/null || true)"
 
     if [[ -n "$requested" ]]; then
-        if ! print -r -- "$identities" | grep -Fq -- "$requested"; then
-            print -u2 "error: DEVELOPER_ID_APPLICATION does not match an available signing identity"
+        local matched
+        matched="$(print -r -- "$identities" | grep -F -- "$requested" | head -n 1)"
+        if [[ -z "$matched" ]]; then
+            print -u2 "error: CODE_SIGN_IDENTITY does not match an available signing identity"
             return 1
         fi
-        print -r -- "$requested"
+        print -r -- "$matched" | awk -F '"' '{print $2}'
         return 0
     fi
 
-    print -r -- "$identities" | awk -F '"' '/Developer ID Application:/{print $2; exit}'
+    print -r -- "$identities" | awk -F '"' '
+        /Developer ID Application:/{print $2; found=1; exit}
+        /Apple Development:/{development=$2}
+        END {if (!found && development != "") print development}
+    '
 }
 
 cd "$ROOT"
@@ -75,11 +81,15 @@ BUILD_NUMBER_VALUE="${CURRENT_PROJECT_VERSION:-1}"
     "$TEMP_APP/Contents/Info.plist"
 plutil -lint "$TEMP_APP/Contents/Info.plist" >/dev/null
 
-IDENTITY="$(select_developer_id)"
+IDENTITY="$(select_signing_identity)"
 if [[ -n "$IDENTITY" ]]; then
     codesign --force --sign "$IDENTITY" --options runtime --timestamp \
         --entitlements "$ENTITLEMENTS" "$TEMP_APP"
-    SIGNING_STATUS="developer-id"
+    if [[ "$IDENTITY" == "Developer ID Application:"* ]]; then
+        SIGNING_STATUS="developer-id"
+    else
+        SIGNING_STATUS="development-certificate"
+    fi
 else
     codesign --force --sign - --options runtime \
         --entitlements "$ENTITLEMENTS" "$TEMP_APP"
@@ -95,4 +105,5 @@ print "app=$APP_DIR"
 print "signing=$SIGNING_STATUS"
 if [[ "$SIGNING_STATUS" == "ad-hoc" ]]; then
     print "gatekeeper=not-for-distribution"
+    print "privacy_permissions=unstable-across-rebuilds"
 fi

@@ -29,9 +29,13 @@ signs the app, creates the Applications symlink, creates and mounts the DMG,
 copies the app to a temporary directory, runs its built-in clipboard self-check,
 and verifies its signature. It never writes to `/Applications`.
 
-When no Developer ID Application identity is available, the script deliberately
-uses an ad-hoc signature. The resulting DMG is useful for local testing only;
-Gatekeeper rejection and `not-submitted` notarization are expected.
+The script prefers a `Developer ID Application` identity and otherwise uses an
+available `Apple Development` identity. Either certificate gives rebuilt apps a
+stable designated requirement, so macOS can recognize an update and retain TCC
+permissions such as Accessibility. When no certificate identity is available,
+the script uses an ad-hoc signature. Ad-hoc code identity is based on the binary
+hash, so every rebuilt version is a different app to macOS: Gatekeeper rejection
+is expected and privacy permissions cannot carry over between those builds.
 
 The default output is:
 
@@ -59,12 +63,18 @@ security find-identity -v -p codesigning
 ```
 
 The script automatically selects the first valid `Developer ID Application`
-identity. To require a particular one, pass its exact name or hash:
+identity, then falls back to `Apple Development` for stable local testing. To
+require a particular certificate, pass its exact name or hash:
 
 ```sh
-DEVELOPER_ID_APPLICATION="Developer ID Application: Company Name (TEAMID)" \
+CODE_SIGN_IDENTITY="Apple Development: Developer Name (TEAMID)" \
 Scripts/build_dmg.sh
 ```
+
+Switching once from an ad-hoc build to a certificate-signed build requires one
+final Accessibility authorization because the signing identity has changed.
+Future builds signed by the same certificate and using the same Bundle ID are
+recognized as updates and reuse that authorization.
 
 Store notarization credentials once in the login keychain. Either an App Store
 Connect API key or an Apple ID app-specific password can be used; follow

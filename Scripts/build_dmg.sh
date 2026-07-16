@@ -34,19 +34,25 @@ plist_value() {
     /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null || true
 }
 
-select_developer_id() {
-    local requested="${DEVELOPER_ID_APPLICATION:-}"
+select_signing_identity() {
+    local requested="${CODE_SIGN_IDENTITY:-${DEVELOPER_ID_APPLICATION:-}}"
     local identities
     identities="$(security find-identity -v -p codesigning 2>/dev/null || true)"
 
     if [[ -n "$requested" ]]; then
-        print -r -- "$identities" | grep -Fq -- "$requested" \
-            || fail "DEVELOPER_ID_APPLICATION does not match an available signing identity"
-        print -r -- "$requested"
+        local matched
+        matched="$(print -r -- "$identities" | grep -F -- "$requested" | head -n 1)"
+        [[ -n "$matched" ]] \
+            || fail "CODE_SIGN_IDENTITY does not match an available signing identity"
+        print -r -- "$matched" | awk -F '"' '{print $2}'
         return 0
     fi
 
-    print -r -- "$identities" | awk -F '"' '/Developer ID Application:/{print $2; exit}'
+    print -r -- "$identities" | awk -F '"' '
+        /Developer ID Application:/{print $2; found=1; exit}
+        /Apple Development:/{development=$2}
+        END {if (!found && development != "") print development}
+    '
 }
 
 sign_nested_code() {
@@ -135,12 +141,16 @@ fi
 SIGNED_APP="$TEMP_DIR/$APP_NAME.app"
 ditto "$BUILT_APP" "$SIGNED_APP"
 
-IDENTITY="$(select_developer_id)"
+IDENTITY="$(select_signing_identity)"
 if [[ -n "$IDENTITY" ]]; then
     sign_nested_code "$SIGNED_APP" "$IDENTITY" timestamp
     codesign --force --sign "$IDENTITY" --options runtime --timestamp \
         --entitlements "$ENTITLEMENTS" "$SIGNED_APP"
-    SIGNING_STATUS="developer-id"
+    if [[ "$IDENTITY" == "Developer ID Application:"* ]]; then
+        SIGNING_STATUS="developer-id"
+    else
+        SIGNING_STATUS="development-certificate"
+    fi
 else
     sign_nested_code "$SIGNED_APP" - no-timestamp
     codesign --force --sign - --options runtime \
@@ -238,7 +248,7 @@ print "notarization=$NOTARIZATION_STATUS"
 print "gatekeeper=$GATEKEEPER_STATUS"
 
 if [[ "$SIGNING_STATUS" == "ad-hoc" ]]; then
-    print "warning=This test DMG is not suitable for public distribution and Gatekeeper will reject it."
+    print "warning=This test DMG is not suitable for public distribution; rebuilt versions have a new code identity, so macOS privacy permissions cannot carry over."
 elif [[ "$NOTARIZATION_STATUS" != "accepted-and-stapled" ]]; then
-    print "warning=The app has a Developer ID signature, but this DMG was not notarized."
+    print "warning=The app has a certificate signature, but this DMG was not notarized for public distribution."
 fi
