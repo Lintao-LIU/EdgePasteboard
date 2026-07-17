@@ -36,20 +36,26 @@ final class ClipboardPanel: NSPanel {
 enum GlassContainerFactory {
     static func make(contentView: NSView) -> NSView {
         if #available(macOS 26.0, *) {
+            let container = NSGlassEffectContainerView(frame: .zero)
+            container.translatesAutoresizingMaskIntoConstraints = false
+            container.spacing = 0
+
             let glassView = NSGlassEffectView(frame: .zero)
-            prepareRoundedHost(glassView)
+            glassView.translatesAutoresizingMaskIntoConstraints = false
             glassView.contentView = contentView
             glassView.cornerRadius = 18
-            glassView.style = .regular
+            glassView.style = .clear
             if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+                glassView.style = .regular
                 glassView.tintColor = NSColor.windowBackgroundColor.withAlphaComponent(0.88)
             }
-            return wrap(glassView)
+            container.contentView = glassView
+            return wrap(container)
         }
 
         let materialView = NSVisualEffectView(frame: .zero)
-        prepareRoundedHost(materialView)
-        materialView.material = .sidebar
+        prepareFallbackHost(materialView)
+        materialView.material = .popover
         materialView.blendingMode = .behindWindow
         materialView.state = .active
         if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
@@ -60,7 +66,7 @@ enum GlassContainerFactory {
         return wrap(materialView)
     }
 
-    private static func prepareRoundedHost(_ host: NSView) {
+    private static func prepareFallbackHost(_ host: NSView) {
         host.translatesAutoresizingMaskIntoConstraints = false
         host.wantsLayer = true
         host.layer?.cornerRadius = 18

@@ -289,6 +289,59 @@ final class ClipboardModelTests: XCTestCase {
     }
 
     @MainActor
+    func testTextCardUsesFourLineTruncatedPreview() throws {
+        let content = "一段足够长的纯文本内容，用于确认剪贴板卡片会充分利用正文区域，" +
+            "而不是只显示第一行并在卡片下半部分留下大块空白。"
+        let item = ClipboardItem(
+            id: UUID(),
+            kind: .text,
+            title: content,
+            content: content,
+            sourceApplication: "Tests",
+            sourceBundleIdentifier: nil,
+            createdAt: Date(),
+            imagePNGData: nil,
+            filePath: nil,
+            isPinned: false
+        )
+        let card = ClipboardCardItem()
+        card.view.frame = NSRect(x: 0, y: 0, width: 244, height: 120)
+        card.configure(with: item, shortcut: 1)
+        card.view.layoutSubtreeIfNeeded()
+
+        let label = try XCTUnwrap(descendants(of: card.view)
+            .compactMap { $0 as? NSTextField }
+            .first { $0.stringValue == content })
+        XCTAssertEqual(label.maximumNumberOfLines, 4)
+        XCTAssertEqual(label.lineBreakMode, .byWordWrapping)
+        XCTAssertTrue(label.cell?.wraps == true)
+        XCTAssertTrue(label.cell?.truncatesLastVisibleLine == true)
+    }
+
+    @MainActor
+    func testNativeLiquidGlassUsesLayeredContainerAndCardSurface() throws {
+        guard #available(macOS 26.0, *) else { return }
+
+        let wrappedTray = GlassContainerFactory.make(contentView: NSView())
+        let container = try XCTUnwrap(descendants(of: wrappedTray)
+            .compactMap { $0 as? NSGlassEffectContainerView }
+            .first)
+        let trayGlass = try XCTUnwrap(descendants(of: container)
+            .compactMap { $0 as? NSGlassEffectView }
+            .first)
+        XCTAssertEqual(container.spacing, 0)
+        XCTAssertEqual(trayGlass.style, .clear)
+
+        let card = ClipboardCardItem()
+        let cardGlass = try XCTUnwrap(card.view as? NSGlassEffectView)
+        XCTAssertEqual(cardGlass.style, .regular)
+        XCTAssertNil(cardGlass.tintColor)
+
+        card.isSelected = true
+        XCTAssertNotNil(cardGlass.tintColor)
+    }
+
+    @MainActor
     func testDoubleClickDoesNotDelayCardSelection() throws {
         let controller = ClipboardTrayViewController()
         _ = controller.view

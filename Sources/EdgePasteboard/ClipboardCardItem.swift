@@ -29,8 +29,9 @@ private class TextualCardBodyView: ClipboardCardBodyView {
 
         label.font = font
         label.textColor = .labelColor
-        label.maximumNumberOfLines = 3
-        label.lineBreakMode = .byTruncatingTail
+        label.maximumNumberOfLines = 4
+        label.lineBreakMode = .byWordWrapping
+        label.cell?.truncatesLastVisibleLine = true
         label.alignment = .left
         label.translatesAutoresizingMaskIntoConstraints = false
 
@@ -230,6 +231,7 @@ private final class FileCardBodyView: ClipboardCardBodyView {
 final class ClipboardCardItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("ClipboardCardItem")
 
+    private let contentRoot = NSView()
     private let bodyHost = NSView()
     private let sourceIconView = NSImageView()
     private let timeLabel = NSTextField(labelWithString: "")
@@ -244,13 +246,21 @@ final class ClipboardCardItem: NSCollectionViewItem {
     private var representedItemID: UUID?
 
     override func loadView() {
-        let root = NSView()
-        root.wantsLayer = true
-        root.layer?.cornerRadius = ClipboardCardMetrics.cornerRadius
-        root.layer?.cornerCurve = .continuous
-        root.layer?.borderWidth = 1
-        root.layer?.masksToBounds = true
-        view = root
+        contentRoot.wantsLayer = true
+        contentRoot.layer?.cornerRadius = ClipboardCardMetrics.cornerRadius
+        contentRoot.layer?.cornerCurve = .continuous
+        contentRoot.layer?.borderWidth = 1
+
+        if #available(macOS 26.0, *) {
+            let glassView = NSGlassEffectView(frame: .zero)
+            glassView.cornerRadius = ClipboardCardMetrics.cornerRadius
+            glassView.style = .regular
+            glassView.contentView = contentRoot
+            view = glassView
+        } else {
+            contentRoot.layer?.masksToBounds = true
+            view = contentRoot
+        }
 
         bodyHost.translatesAutoresizingMaskIntoConstraints = false
 
@@ -274,55 +284,55 @@ final class ClipboardCardItem: NSCollectionViewItem {
         pinView.contentTintColor = .secondaryLabelColor
         pinView.translatesAutoresizingMaskIntoConstraints = false
 
-        root.addSubview(bodyHost)
-        root.addSubview(timeLabel)
-        root.addSubview(shortcutLabel)
-        root.addSubview(pinView)
-        root.addSubview(sourceIconView)
+        contentRoot.addSubview(bodyHost)
+        contentRoot.addSubview(timeLabel)
+        contentRoot.addSubview(shortcutLabel)
+        contentRoot.addSubview(pinView)
+        contentRoot.addSubview(sourceIconView)
 
         standardBodyConstraints = [
             bodyHost.leadingAnchor.constraint(
-                equalTo: root.leadingAnchor,
+                equalTo: contentRoot.leadingAnchor,
                 constant: ClipboardCardMetrics.horizontalInset
             ),
             bodyHost.trailingAnchor.constraint(equalTo: sourceIconView.leadingAnchor, constant: -8),
             bodyHost.topAnchor.constraint(
-                equalTo: root.topAnchor,
+                equalTo: contentRoot.topAnchor,
                 constant: ClipboardCardMetrics.verticalInset
             ),
             bodyHost.bottomAnchor.constraint(equalTo: timeLabel.topAnchor, constant: -7)
         ]
         imageBodyConstraints = [
-            bodyHost.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 7),
-            bodyHost.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -7),
-            bodyHost.topAnchor.constraint(equalTo: root.topAnchor, constant: 7),
-            bodyHost.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -7)
+            bodyHost.leadingAnchor.constraint(equalTo: contentRoot.leadingAnchor, constant: 7),
+            bodyHost.trailingAnchor.constraint(equalTo: contentRoot.trailingAnchor, constant: -7),
+            bodyHost.topAnchor.constraint(equalTo: contentRoot.topAnchor, constant: 7),
+            bodyHost.bottomAnchor.constraint(equalTo: contentRoot.bottomAnchor, constant: -7)
         ]
 
         NSLayoutConstraint.activate(standardBodyConstraints + [
-            sourceIconView.topAnchor.constraint(equalTo: root.topAnchor, constant: 9),
-            sourceIconView.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -10),
+            sourceIconView.topAnchor.constraint(equalTo: contentRoot.topAnchor, constant: 9),
+            sourceIconView.trailingAnchor.constraint(equalTo: contentRoot.trailingAnchor, constant: -10),
             sourceIconView.widthAnchor.constraint(equalToConstant: ClipboardCardMetrics.sourceIconSize),
             sourceIconView.heightAnchor.constraint(equalToConstant: ClipboardCardMetrics.sourceIconSize),
             timeLabel.leadingAnchor.constraint(
-                equalTo: root.leadingAnchor,
+                equalTo: contentRoot.leadingAnchor,
                 constant: ClipboardCardMetrics.horizontalInset
             ),
             timeLabel.bottomAnchor.constraint(
-                equalTo: root.bottomAnchor,
+                equalTo: contentRoot.bottomAnchor,
                 constant: -ClipboardCardMetrics.footerBottom
             ),
             timeLabel.trailingAnchor.constraint(lessThanOrEqualTo: pinView.leadingAnchor, constant: -5),
             shortcutLabel.trailingAnchor.constraint(
-                equalTo: root.trailingAnchor,
+                equalTo: contentRoot.trailingAnchor,
                 constant: -ClipboardCardMetrics.horizontalInset
             ),
             shortcutLabel.bottomAnchor.constraint(
-                equalTo: root.bottomAnchor,
+                equalTo: contentRoot.bottomAnchor,
                 constant: -ClipboardCardMetrics.footerBottom
             ),
             shortcutLabel.leadingAnchor.constraint(greaterThanOrEqualTo: pinView.trailingAnchor, constant: 5),
-            pinView.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            pinView.centerXAnchor.constraint(equalTo: contentRoot.centerXAnchor),
             pinView.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
             pinView.widthAnchor.constraint(equalToConstant: 11),
             pinView.heightAnchor.constraint(equalToConstant: 11)
@@ -445,14 +455,25 @@ final class ClipboardCardItem: NSCollectionViewItem {
 
     private func updateSelectionAppearance() {
         guard isViewLoaded else { return }
+        if #available(macOS 26.0, *), let glassView = view as? NSGlassEffectView {
+            contentRoot.layer?.backgroundColor = NSColor.clear.cgColor
+            glassView.tintColor = isSelected
+                ? NSColor.controlAccentColor.withAlphaComponent(0.2)
+                : nil
+            contentRoot.layer?.borderWidth = isSelected ? 2 : 0.75
+            contentRoot.layer?.borderColor = isSelected
+                ? NSColor.controlAccentColor.cgColor
+                : NSColor.separatorColor.withAlphaComponent(0.3).cgColor
+            return
+        }
         if isSelected {
-            view.layer?.borderWidth = 2
-            view.layer?.borderColor = NSColor.controlAccentColor.cgColor
-            view.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor
+            contentRoot.layer?.borderWidth = 2
+            contentRoot.layer?.borderColor = NSColor.controlAccentColor.cgColor
+            contentRoot.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor
         } else {
-            view.layer?.borderWidth = 1
-            view.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.62).cgColor
-            view.layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.72).cgColor
+            contentRoot.layer?.borderWidth = 1
+            contentRoot.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.5).cgColor
+            contentRoot.layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.62).cgColor
         }
     }
 }
