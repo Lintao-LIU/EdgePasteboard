@@ -21,8 +21,21 @@ Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是�
 下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.0-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.1.1-macOS.dmg.sha256
 ```
+
+当前公开测试包使用 ad-hoc 签名。由于每次构建后的代码身份都会变化，macOS 可能在
+升级后要求重新授予剪贴板或辅助功能权限。这是测试包签名方式的限制；使用同一张
+Developer ID 证书签名后，后续更新才能稳定继承这些授权。
+
+## v0.1.1 有什么变化
+
+- macOS 26 的托盘和卡片改为分层原生 Liquid Glass，背景透色与选中层次更明显
+- 文本、链接和代码卡片支持最多 4 行预览，长内容不再只显示第一行
+- 鼠标单击卡片立即选中，不再等待双击识别带来的约 1 秒延迟
+- 保留 macOS 14 至 25 的系统材质回退，以及“减少透明度”辅助功能回退
+
+完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 为什么写它
 
@@ -97,6 +110,8 @@ open dist/EdgePasteboard.app
 维护者可以运行：
 
 ```bash
+MARKETING_VERSION=0.1.1 \
+CURRENT_PROJECT_VERSION=2 \
 Scripts/build_dmg.sh
 ```
 
