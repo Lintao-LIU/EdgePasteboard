@@ -168,6 +168,7 @@ ln -s /Applications "$STAGING_DIR/Applications"
 
 SAFE_VERSION="${VERSION//[^A-Za-z0-9._-]/-}"
 FINAL_DMG="$DIST_DIR/$APP_NAME-$SAFE_VERSION-macOS.dmg"
+CHECKSUM_FILE="$FINAL_DMG.sha256"
 TEMP_DMG="$TEMP_DIR/$APP_NAME.dmg"
 VOLUME_NAME="Edge Pasteboard $VERSION"
 
@@ -200,6 +201,9 @@ if [[ -n "${NOTARYTOOL_PROFILE:-}" ]]; then
     xcrun stapler validate "$FINAL_DMG"
     NOTARIZATION_STATUS="accepted-and-stapled"
 fi
+
+CHECKSUM="$(shasum -a 256 "$FINAL_DMG" | awk '{print $1}')"
+print -r -- "$CHECKSUM  ${FINAL_DMG:t}" > "$CHECKSUM_FILE"
 
 print "==> Verify and mount DMG"
 hdiutil verify "$FINAL_DMG" >/dev/null
@@ -237,6 +241,8 @@ DMG_SIZE="$(du -h "$FINAL_DMG" | awk '{print $1}')"
 print ""
 print "app=$DIST_DIR/$APP_NAME.app"
 print "dmg=$FINAL_DMG"
+print "checksum_file=$CHECKSUM_FILE"
+print "sha256=$CHECKSUM"
 print "version=$VERSION"
 print "build=$BUILD_NUMBER"
 print "bundle_id=$BUNDLE_ID"

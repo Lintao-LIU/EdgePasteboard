@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var automaticPasteAvailable = false
     private var automaticPasteEnabled = UserDefaults.standard.object(
         forKey: "automaticPasteEnabled"
-    ) == nil ? true : UserDefaults.standard.bool(forKey: "automaticPasteEnabled")
+    ) == nil ? false : UserDefaults.standard.bool(forKey: "automaticPasteEnabled")
     private var operationSoundsEnabled = UserDefaults.standard.object(
         forKey: "operationSoundsEnabled"
     ) == nil ? true : UserDefaults.standard.bool(forKey: "operationSoundsEnabled")
@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var operationSoundsItem: NSMenuItem?
     private var loginItem: NSMenuItem?
     private var positionItems: [EdgePosition: NSMenuItem] = [:]
+    private var historyRetentionItems: [HistoryRetention: NSMenuItem] = [:]
+    private var historyDisplayLimitItems: [HistoryDisplayLimit: NSMenuItem] = [:]
     private var qaMenuHostWindow: NSWindow?
     private var qaMenuButton: NSPopUpButton?
 
@@ -52,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        monitor.refreshAccessState()
         refreshAutomaticPasteAccessInBackground()
     }
 
@@ -76,6 +79,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         monitor.onItemCaptured = { [weak self] _ in
             self?.soundPlayer.playCopy()
+        }
+        monitor.onCaptureRejected = { [weak self] message in
+            self?.statusHUD.show(message)
+        }
+        monitor.onHistoryRecovery = { [weak self] status in
+            self?.statusHUD.show(status.userMessage)
         }
     }
 
@@ -162,6 +171,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(positionRoot)
         updatePositionMenu(savedPosition)
 
+        let historyMenu = NSMenu()
+        let retentionMenu = NSMenu()
+        for retention in HistoryRetention.allCases {
+            let item = NSMenuItem(
+                title: retention.title,
+                action: #selector(changeHistoryRetention(_:)),
+                keyEquivalent: ""
+            )
+            item.representedObject = retention.rawValue
+            item.target = self
+            retentionMenu.addItem(item)
+            historyRetentionItems[retention] = item
+        }
+        let retentionRoot = NSMenuItem(title: "保留时间", action: nil, keyEquivalent: "")
+        retentionRoot.submenu = retentionMenu
+        historyMenu.addItem(retentionRoot)
+
+        let displayLimitMenu = NSMenu()
+        for limit in HistoryDisplayLimit.allCases {
+            let item = NSMenuItem(
+                title: limit.title,
+                action: #selector(changeHistoryDisplayLimit(_:)),
+                keyEquivalent: ""
+            )
+            item.representedObject = limit.rawValue
+            item.target = self
+            displayLimitMenu.addItem(item)
+            historyDisplayLimitItems[limit] = item
+        }
+        let displayLimitRoot = NSMenuItem(title: "显示条数（置顶除外）", action: nil, keyEquivalent: "")
+        displayLimitRoot.submenu = displayLimitMenu
+        historyMenu.addItem(displayLimitRoot)
+
+        let historyRoot = NSMenuItem(title: "历史记录", action: nil, keyEquivalent: "")
+        historyRoot.image = NSImage(systemSymbolName: "clock.arrow.circlepath", accessibilityDescription: nil)
+        historyRoot.submenu = historyMenu
+        menu.addItem(historyRoot)
+        updateHistoryPreferenceMenus()
+
         let access = menuItem(
             "剪贴板访问状态",
             action: #selector(showPasteboardAccessStatus),
@@ -229,6 +277,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func updateHistoryPreferenceMenus() {
+        for (retention, item) in historyRetentionItems {
+            item.state = retention == monitor.historyRetention ? .on : .off
+        }
+        for (limit, item) in historyDisplayLimitItems {
+            item.state = limit == monitor.historyDisplayLimit ? .on : .off
+        }
+    }
+
     private func updatePasteboardAccessPresentation(_ state: PasteboardAccessState) {
         pasteboardAccessItem?.title = state.title
         pasteboardAccessItem?.state = state == .available ? .on : .off
@@ -268,7 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func postEventAccessGranted() -> Bool {
-        CGPreflightPostEventAccess() || AXIsProcessTrusted()
+        CGPreflightPostEventAccess()
     }
 
     @discardableResult
@@ -277,11 +334,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var granted = postEventAccessGranted()
         if !granted {
             _ = CGRequestPostEventAccess()
-            granted = postEventAccessGranted()
-        }
-        if !granted {
-            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(options)
             granted = postEventAccessGranted()
         }
         automaticPasteAvailable = granted
@@ -294,7 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func refreshAutomaticPasteAccessInBackground() {
         Task { @MainActor [weak self] in
             let granted = await Task.detached(priority: .utility) {
-                CGPreflightPostEventAccess() || AXIsProcessTrusted()
+                CGPreflightPostEventAccess()
             }.value
             guard let self else { return }
             automaticPasteAvailable = granted
@@ -418,6 +470,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             setAutomaticPasteEnabled(false)
             updateAutomaticPastePresentation(postEventAccessGranted())
+        }
+        controller.onRefreshAuthorizationStates = { [weak self] in
+            self?.refreshPermissionMenus()
         }
         controller.onPositionChanged = { [weak self] position in
             UserDefaults.standard.set(position.rawValue, forKey: "edgePosition")
@@ -572,6 +627,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updatePositionMenu(position)
     }
 
+    @objc private func changeHistoryRetention(_ sender: NSMenuItem) {
+        guard let rawValue = sender.representedObject as? Int,
+              let retention = HistoryRetention(rawValue: rawValue) else { return }
+        monitor.setHistoryRetention(retention)
+        updateHistoryPreferenceMenus()
+        statusHUD.show("历史记录保留时间：\(retention.title)")
+    }
+
+    @objc private func changeHistoryDisplayLimit(_ sender: NSMenuItem) {
+        guard let rawValue = sender.representedObject as? Int,
+              let limit = HistoryDisplayLimit(rawValue: rawValue) else { return }
+        monitor.setHistoryDisplayLimit(limit)
+        updateHistoryPreferenceMenus()
+        statusHUD.show("显示\(limit.title)，置顶内容除外")
+    }
+
     @objc private func showPasteboardAccessStatus() {
         switch monitor.accessState {
         case .available:
@@ -697,7 +768,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             soundPlayer.prepare()
             monitor.refreshAccessState()
             let canPost = await Task.detached(priority: .utility) {
-                CGPreflightPostEventAccess() || AXIsProcessTrusted()
+                CGPreflightPostEventAccess()
             }.value
             automaticPasteAvailable = canPost
             updateAutomaticPastePresentation(canPost)

@@ -35,20 +35,32 @@ private enum ClipboardSnapshot: Sendable {
     case text(String, ClipboardCaptureContext)
 }
 
+private struct ClipboardCaptureResult: Sendable {
+    let item: ClipboardItem?
+    let evictedImageFileNames: Set<String>
+    let failure: ClipboardImageStoreFailure?
+}
+
 @MainActor
 final class ClipboardMonitor: NSObject {
     var onItemsChanged: (([ClipboardItem]) -> Void)?
     var onAccessStateChanged: ((PasteboardAccessState) -> Void)?
     var onItemCaptured: ((ClipboardItem) -> Void)?
+    var onCaptureRejected: ((String) -> Void)?
+    var onHistoryRecovery: ((HistoryRecoveryStatus) -> Void)?
     private(set) var items: [ClipboardItem]
     private(set) var isPaused = false
+    private(set) var historyRetention: HistoryRetention
+    private(set) var historyDisplayLimit: HistoryDisplayLimit
 
-    private let store = HistoryStore()
+    private let store: HistoryStore
     private let pasteboard: NSPasteboard
     private var timer: Timer?
     private var historyLoadTask: Task<Void, Never>?
+    private var captureTask: Task<Void, Never>?
+    private var captureSequence = 0
     private var lastChangeCount: Int
-    private let maximumItems = 200
+    private var nextHistoryPolicyCleanup = Date().addingTimeInterval(3_600)
     private let usesDemoContent: Bool
 
     private(set) var accessState: PasteboardAccessState = .needsUserAction
@@ -67,8 +79,16 @@ final class ClipboardMonitor: NSObject {
         }
     }
 
-    init(pasteboard: NSPasteboard = .general) {
+    init(
+        pasteboard: NSPasteboard = .general,
+        store: HistoryStore = HistoryStore(),
+        historyRetention: HistoryRetention = HistoryPreferences.retention(),
+        historyDisplayLimit: HistoryDisplayLimit = HistoryPreferences.displayLimit()
+    ) {
         self.pasteboard = pasteboard
+        self.store = store
+        self.historyRetention = historyRetention
+        self.historyDisplayLimit = historyDisplayLimit
         usesDemoContent = ProcessInfo.processInfo.environment["EDGE_PASTEBOARD_DEMO"] == "1"
         if usesDemoContent {
             items = DemoContent.items(imageData: Self.makeDemoImageData())
@@ -105,6 +125,8 @@ final class ClipboardMonitor: NSObject {
         timer = nil
         historyLoadTask?.cancel()
         historyLoadTask = nil
+        captureTask?.cancel()
+        captureTask = nil
     }
 
     func setPaused(_ paused: Bool) {
@@ -113,23 +135,40 @@ final class ClipboardMonitor: NSObject {
     }
 
     func clearAll() {
+        let previous = items
         items.removeAll()
+        removeUnreferencedImages(previousItems: previous, retainedItems: items)
         persistAndNotify()
     }
 
     func remove(id: UUID) {
+        let previous = items
         items.removeAll { $0.id == id }
+        removeUnreferencedImages(previousItems: previous, retainedItems: items)
         persistAndNotify()
     }
 
     func togglePin(id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        let previous = items
         items[index].isPinned.toggle()
-        items.sort { lhs, rhs in
-            if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
-            return lhs.createdAt > rhs.createdAt
-        }
+        items = applyHistoryPolicy(to: items)
+        removeUnreferencedImages(previousItems: previous, retainedItems: items)
         persistAndNotify()
+    }
+
+    func setHistoryRetention(_ retention: HistoryRetention) {
+        guard retention != historyRetention else { return }
+        historyRetention = retention
+        HistoryPreferences.setRetention(retention)
+        applyCurrentHistoryPolicy()
+    }
+
+    func setHistoryDisplayLimit(_ limit: HistoryDisplayLimit) {
+        guard limit != historyDisplayLimit else { return }
+        historyDisplayLimit = limit
+        HistoryPreferences.setDisplayLimit(limit)
+        applyCurrentHistoryPolicy()
     }
 
     func restore(
@@ -246,6 +285,7 @@ final class ClipboardMonitor: NSObject {
     }
 
     @objc private func pollTimerFired() {
+        pruneExpiredHistoryIfNeeded()
         poll()
     }
 
@@ -265,25 +305,45 @@ final class ClipboardMonitor: NSObject {
         guard typeNames.isDisjoint(with: ignoredTypes) else { return }
 
         guard let snapshot = makeSnapshot(from: pasteboard) else { return }
-        Task { @MainActor [weak self] in
-            let item = await Task.detached(priority: .utility) {
-                Self.makeItem(from: snapshot)
+        let previousCaptureTask = captureTask
+        captureSequence += 1
+        let sequence = captureSequence
+        captureTask = Task { @MainActor [weak self] in
+            await previousCaptureTask?.value
+            guard !Task.isCancelled else { return }
+            guard let self else { return }
+            let protectedImageFileNames = Set(
+                self.items.filter(\.isPinned).compactMap(\.imageFileName)
+            )
+            let result = await Task.detached(priority: .utility) {
+                Self.makeItem(from: snapshot, protectedImageFileNames: protectedImageFileNames)
             }.value
-            guard let self, let item else { return }
-            insertAndPersist(item)
+            if let failure = result.failure {
+                onCaptureRejected?(failure.userMessage)
+            }
+            insertAndPersist(result)
+            if captureSequence == sequence { captureTask = nil }
         }
     }
 
-    private func insertAndPersist(_ item: ClipboardItem) {
+    private func insertAndPersist(_ result: ClipboardCaptureResult) {
+        let previous = items
+        if !result.evictedImageFileNames.isEmpty {
+            items.removeAll { item in
+                item.imageFileName.map(result.evictedImageFileNames.contains) ?? false
+            }
+        }
+        guard let item = result.item else {
+            if items != previous {
+                removeUnreferencedImages(previousItems: previous, retainedItems: items)
+                persistAndNotify()
+            }
+            return
+        }
         items.removeAll { $0.fingerprint == item.fingerprint }
         items.append(item)
-        items.sort { lhs, rhs in
-            if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
-            return lhs.createdAt > rhs.createdAt
-        }
-        if items.count > maximumItems {
-            items.removeLast(items.count - maximumItems)
-        }
+        items = applyHistoryPolicy(to: items)
+        removeUnreferencedImages(previousItems: previous, retainedItems: items)
         persistAndNotify()
         onItemCaptured?(item)
     }
@@ -324,7 +384,10 @@ final class ClipboardMonitor: NSObject {
         return .text(text, context)
     }
 
-    nonisolated private static func makeItem(from snapshot: ClipboardSnapshot) -> ClipboardItem? {
+    nonisolated private static func makeItem(
+        from snapshot: ClipboardSnapshot,
+        protectedImageFileNames: Set<String>
+    ) -> ClipboardCaptureResult {
         switch snapshot {
         case let .file(url, context):
             let bookmark = try? url.bookmarkData(
@@ -332,40 +395,55 @@ final class ClipboardMonitor: NSObject {
                 includingResourceValuesForKeys: nil,
                 relativeTo: nil
             )
-            return ClipboardItem(
+            let item = ClipboardItem(
                 id: UUID(), kind: .file, title: url.lastPathComponent,
                 content: url.lastPathComponent, sourceApplication: context.sourceName,
                 sourceBundleIdentifier: context.sourceBundleIdentifier,
                 createdAt: context.createdAt, imagePNGData: nil, filePath: url.path,
                 fileBookmarkData: bookmark, isPinned: false
             )
+            return ClipboardCaptureResult(item: item, evictedImageFileNames: [], failure: nil)
         case let .image(data, fileExtension, context):
-            let id = UUID()
-            let imageFileName = ClipboardImageStorage.store(
+            let result = ClipboardImageStorage.store(
                 data,
-                id: id,
-                fileExtension: fileExtension
+                fileExtension: fileExtension,
+                protectedFileNames: protectedImageFileNames
             )
-            return ClipboardItem(
-                id: id, kind: .image, title: "图片", content: "图片",
+            guard let reference = result.reference else {
+                return ClipboardCaptureResult(
+                    item: nil,
+                    evictedImageFileNames: result.evictedFileNames,
+                    failure: result.failure
+                )
+            }
+            let item = ClipboardItem(
+                id: UUID(), kind: .image, title: "图片", content: "图片",
                 sourceApplication: context.sourceName,
                 sourceBundleIdentifier: context.sourceBundleIdentifier,
                 createdAt: context.createdAt,
-                imagePNGData: imageFileName == nil ? data : nil,
-                imageFileName: imageFileName,
+                imagePNGData: nil,
+                imageFileName: reference.fileName,
+                imageContentHash: reference.contentHash,
+                imageByteCount: reference.byteCount,
                 filePath: nil,
                 isPinned: false
+            )
+            return ClipboardCaptureResult(
+                item: item,
+                evictedImageFileNames: result.evictedFileNames,
+                failure: nil
             )
         case let .text(text, context):
             let kind = ClipboardClassifier.kind(for: text)
             let firstLine = text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? text
-            return ClipboardItem(
+            let item = ClipboardItem(
                 id: UUID(), kind: kind,
                 title: String(firstLine.prefix(72)), content: String(text.prefix(20_000)),
                 sourceApplication: context.sourceName,
                 sourceBundleIdentifier: context.sourceBundleIdentifier,
                 createdAt: context.createdAt, imagePNGData: nil, filePath: nil, isPinned: false
             )
+            return ClipboardCaptureResult(item: item, evictedImageFileNames: [], failure: nil)
         }
     }
 
@@ -411,26 +489,73 @@ final class ClipboardMonitor: NSObject {
         onItemsChanged?(items)
     }
 
+    private func applyCurrentHistoryPolicy() {
+        let previous = items
+        items = applyHistoryPolicy(to: items)
+        removeUnreferencedImages(previousItems: previous, retainedItems: items)
+        persistAndNotify()
+    }
+
+    private func applyHistoryPolicy(
+        to candidates: [ClipboardItem],
+        now: Date = Date()
+    ) -> [ClipboardItem] {
+        HistoryPolicy.applying(
+            to: candidates,
+            retention: historyRetention,
+            displayLimit: historyDisplayLimit,
+            now: now
+        )
+    }
+
+    private func pruneExpiredHistoryIfNeeded(now: Date = Date()) {
+        guard now >= nextHistoryPolicyCleanup else { return }
+        nextHistoryPolicyCleanup = now.addingTimeInterval(3_600)
+        let previous = items
+        items = applyHistoryPolicy(to: items, now: now)
+        guard items != previous else { return }
+        removeUnreferencedImages(previousItems: previous, retainedItems: items)
+        persistAndNotify()
+    }
+
+    private func removeUnreferencedImages(
+        previousItems: [ClipboardItem],
+        retainedItems: [ClipboardItem]
+    ) {
+        let retainedNames = Set(retainedItems.compactMap(\.imageFileName))
+        let removedNames = Set(previousItems.compactMap(\.imageFileName)).subtracting(retainedNames)
+        guard !removedNames.isEmpty else { return }
+        let cleanupRequestedAt = Date()
+        Task.detached(priority: .utility) {
+            ClipboardImageStorage.removeFiles(
+                named: removedNames,
+                modifiedNoLaterThan: cleanupRequestedAt
+            )
+        }
+    }
+
     private func refreshHistoryInBackgroundIfNeeded() {
         guard !usesDemoContent, historyLoadTask == nil else { return }
+        let store = store
         historyLoadTask = Task { @MainActor [weak self] in
-            let loaded = await Task.detached(priority: .utility) {
-                HistoryStore().load()
+            let result = await Task.detached(priority: .utility) {
+                store.loadResult()
             }.value
             guard let self, !Task.isCancelled else { return }
 
+            let loaded = result.items
             var fingerprints = Set(items.map(\.fingerprint))
             let history = loaded.filter { fingerprints.insert($0.fingerprint).inserted }
             items.append(contentsOf: history)
-            items.sort { lhs, rhs in
-                if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
-                return lhs.createdAt > rhs.createdAt
-            }
-            if items.count > maximumItems {
-                items.removeLast(items.count - maximumItems)
-            }
+            let beforePolicy = items
+            items = applyHistoryPolicy(to: items)
+            removeUnreferencedImages(previousItems: beforePolicy, retainedItems: items)
             historyLoadTask = nil
             onItemsChanged?(items)
+            if beforePolicy != items { store.save(items) }
+            if let recoveryStatus = result.recoveryStatus {
+                onHistoryRecovery?(recoveryStatus)
+            }
         }
     }
 

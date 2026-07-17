@@ -56,6 +56,185 @@ final class ClipboardModelTests: XCTestCase {
         XCTAssertFalse(item.isPinned)
     }
 
+    func testHistoryPreferencesUsePrivacyConsciousDefaultsAndPersistChoices() throws {
+        let suiteName = "EdgePasteboardTests.HistoryPreferences.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertEqual(HistoryPreferences.retention(in: defaults), .thirtyDays)
+        XCTAssertEqual(HistoryPreferences.displayLimit(in: defaults), .twoHundred)
+
+        HistoryPreferences.setRetention(.sevenDays, in: defaults)
+        HistoryPreferences.setDisplayLimit(.fifty, in: defaults)
+
+        XCTAssertEqual(HistoryPreferences.retention(in: defaults), .sevenDays)
+        XCTAssertEqual(HistoryPreferences.displayLimit(in: defaults), .fifty)
+    }
+
+    func testHistoryPolicyExpiresAndLimitsUnpinnedItemsButPreservesPinnedItems() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let pinnedOld = makeTextItem(
+            content: "置顶",
+            createdAt: now.addingTimeInterval(-90 * 86_400),
+            isPinned: true
+        )
+        let expired = makeTextItem(
+            content: "已过期",
+            createdAt: now.addingTimeInterval(-31 * 86_400)
+        )
+        let recent = (0..<80).map { index in
+            makeTextItem(
+                content: "记录 \(index)",
+                createdAt: now.addingTimeInterval(TimeInterval(-index))
+            )
+        }
+
+        let filtered = HistoryPolicy.applying(
+            to: [expired, pinnedOld] + recent,
+            retention: .thirtyDays,
+            displayLimit: .fifty,
+            now: now
+        )
+
+        XCTAssertEqual(filtered.count, 51)
+        XCTAssertEqual(filtered.first?.id, pinnedOld.id)
+        XCTAssertFalse(filtered.contains(where: { $0.id == expired.id }))
+        XCTAssertEqual(filtered.filter { !$0.isPinned }.count, 50)
+    }
+
+    func testImageStorageDeduplicatesByContentAndUsesPrivatePermissions() throws {
+        let directory = temporaryDirectory(named: "ImageDedup")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let payload = try makePNGData(width: 12, height: 9)
+
+        let first = ClipboardImageStorage.store(payload, at: directory)
+        let second = ClipboardImageStorage.store(payload, at: directory)
+        let firstReference = try XCTUnwrap(first.reference)
+        let secondReference = try XCTUnwrap(second.reference)
+
+        XCTAssertEqual(firstReference.fileName, secondReference.fileName)
+        XCTAssertEqual(firstReference.contentHash, secondReference.contentHash)
+        XCTAssertEqual(firstReference.byteCount, payload.count)
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        XCTAssertEqual(files.count, 1)
+        let attributes = try FileManager.default.attributesOfItem(
+            atPath: directory.appendingPathComponent(firstReference.fileName).path
+        )
+        XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+    }
+
+    func testImageStorageRejectsOversizedPayloadBeforeWriting() {
+        let directory = temporaryDirectory(named: "OversizedImage")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let payload = Data(count: ClipboardImageStorage.maximumSingleImageBytes + 1)
+
+        let result = ClipboardImageStorage.store(payload, at: directory)
+
+        XCTAssertNil(result.reference)
+        XCTAssertEqual(result.failure, .tooLarge)
+    }
+
+    func testImageStorageEvictsLeastRecentlyUsedUnprotectedPayload() throws {
+        let directory = temporaryDirectory(named: "ImageQuota")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let firstPayload = try makePNGData(width: 11, height: 7)
+        let secondPayload = try makePNGData(width: 13, height: 8)
+        let limit = firstPayload.count + secondPayload.count - 1
+        let first = ClipboardImageStorage.store(
+            firstPayload,
+            at: directory,
+            storageLimitBytes: limit
+        )
+        let firstReference = try XCTUnwrap(first.reference)
+
+        let second = ClipboardImageStorage.store(
+            secondPayload,
+            at: directory,
+            storageLimitBytes: limit
+        )
+
+        XCTAssertNotNil(second.reference)
+        XCTAssertTrue(second.evictedFileNames.contains(firstReference.fileName))
+        XCTAssertFalse(ClipboardImageStorage.fileExists(firstReference.fileName, at: directory))
+    }
+
+    func testHistoryStoreWritesVersionedEnvelopeAndRestoresBackup() throws {
+        let directory = temporaryDirectory(named: "HistoryBackup")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = HistoryStore(directoryURL: directory)
+        let first = makeTextItem(content: "第一版", createdAt: Date(timeIntervalSince1970: 10))
+        let second = makeTextItem(content: "第二版", createdAt: Date(timeIntervalSince1970: 20))
+
+        store.save([first])
+        store.flush()
+        store.save([second])
+        store.flush()
+
+        let historyURL = directory.appendingPathComponent("history.json")
+        let backupURL = directory.appendingPathComponent("history.backup.json")
+        let encoded = try Data(contentsOf: historyURL)
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        XCTAssertEqual(object["schemaVersion"] as? Int, 2)
+        let directoryMode = try FileManager.default.attributesOfItem(atPath: directory.path)
+        let historyMode = try FileManager.default.attributesOfItem(atPath: historyURL.path)
+        let backupMode = try FileManager.default.attributesOfItem(atPath: backupURL.path)
+        XCTAssertEqual((directoryMode[.posixPermissions] as? NSNumber)?.intValue, 0o700)
+        XCTAssertEqual((historyMode[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        XCTAssertEqual((backupMode[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+
+        try Data("broken".utf8).write(to: historyURL, options: .atomic)
+        let recovered = store.loadResult()
+
+        XCTAssertEqual(recovered.recoveryStatus, .restoredBackup)
+        XCTAssertEqual(recovered.items.map(\.content), ["第一版"])
+        let quarantined = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            .filter { $0.hasPrefix("history-corrupt-") }
+        XCTAssertEqual(quarantined.count, 1)
+    }
+
+    func testHistoryStoreMigratesLegacyArrayWithoutLosingItems() throws {
+        let directory = temporaryDirectory(named: "HistoryMigration")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let legacyItem = makeTextItem(content: "旧历史", createdAt: Date(timeIntervalSince1970: 30))
+        let legacyData = try JSONEncoder().encode([legacyItem])
+        let historyURL = directory.appendingPathComponent("history.json")
+        try legacyData.write(to: historyURL, options: .atomic)
+
+        let store = HistoryStore(directoryURL: directory)
+        let loaded = store.loadResult()
+
+        XCTAssertNil(loaded.recoveryStatus)
+        XCTAssertEqual(loaded.items.map(\.content), ["旧历史"])
+        let migratedObject = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: historyURL)) as? [String: Any]
+        )
+        XCTAssertEqual(migratedObject["schemaVersion"] as? Int, 2)
+    }
+
+    func testHistoryStoreQuarantinesUnrecoverableHistoryAndImages() throws {
+        let directory = temporaryDirectory(named: "HistoryCorruption")
+        let imageDirectory = directory.appendingPathComponent("Images", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
+        try Data("broken".utf8).write(
+            to: directory.appendingPathComponent("history.json"),
+            options: .atomic
+        )
+        try Data([1, 2, 3]).write(to: imageDirectory.appendingPathComponent("orphan.png"))
+
+        let result = HistoryStore(directoryURL: directory).loadResult()
+        let contents = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+
+        XCTAssertEqual(result.recoveryStatus, .startedEmptyAfterCorruption)
+        XCTAssertTrue(result.items.isEmpty)
+        XCTAssertTrue(contents.contains(where: { $0.hasPrefix("history-corrupt-") }))
+        XCTAssertTrue(contents.contains(where: { $0.hasPrefix("Images-corrupt-") }))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: imageDirectory.path))
+    }
+
     func testImageFileKeepsFileSemanticsAndGeneratesPreview() throws {
         let bitmap = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil,
@@ -208,6 +387,72 @@ final class ClipboardModelTests: XCTestCase {
         XCTAssertTrue(labels.contains("✓ 已授权，自动粘贴已启用。"))
         XCTAssertTrue(buttonTitles.contains("继续"))
         XCTAssertFalse(buttonTitles.contains("暂不启用"))
+    }
+
+    @MainActor
+    func testPasteboardOnboardingUsesTheSameCheckedAuthorizationState() {
+        let controller = OnboardingWindowController()
+        var state = PasteboardAccessState.needsUserAction
+        controller.pasteboardState = { state }
+
+        controller.show(step: 1)
+        defer { controller.window?.close() }
+
+        state = .available
+        controller.refreshIfVisible()
+
+        let views = controller.window?.contentView.map(descendants) ?? []
+        let labels = views.compactMap { ($0 as? NSTextField)?.stringValue }
+        let buttonTitles = views.compactMap { ($0 as? NSButton)?.title }
+        let status = views.first {
+            $0.accessibilityIdentifier() == "pasteboardAuthorizationStatus"
+        } as? NSTextField
+
+        XCTAssertTrue(labels.contains("✓ 已授权，剪贴板历史会仅保存在这台 Mac。"))
+        XCTAssertTrue(buttonTitles.contains("继续"))
+        XCTAssertFalse(buttonTitles.contains("稍后设置"))
+        XCTAssertEqual(status?.textColor, .systemGreen)
+    }
+
+    private func makeTextItem(
+        content: String,
+        createdAt: Date,
+        isPinned: Bool = false
+    ) -> ClipboardItem {
+        ClipboardItem(
+            id: UUID(),
+            kind: .text,
+            title: content,
+            content: content,
+            sourceApplication: "Tests",
+            sourceBundleIdentifier: nil,
+            createdAt: createdAt,
+            imagePNGData: nil,
+            filePath: nil,
+            isPinned: isPinned
+        )
+    }
+
+    private func temporaryDirectory(named name: String) -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("EdgePasteboardTests-\(name)-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    private func makePNGData(width: Int, height: Int) throws -> Data {
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: width,
+            pixelsHigh: height,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bitmapFormat: [],
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
+        return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
     }
 
     @MainActor
