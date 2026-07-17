@@ -90,6 +90,13 @@ cp "$ROOT/.build/release/$APP_NAME" "$TEMP_APP/Contents/MacOS/$APP_NAME"
 cp "$ROOT/Resources/Info.plist" "$TEMP_APP/Contents/Info.plist"
 cp "$ICON_FILE" "$TEMP_APP/Contents/Resources/AppIcon.icns"
 
+LOCALIZATION_ROOT="$ROOT/Sources/EdgePasteboard/Localization"
+if [[ -d "$LOCALIZATION_ROOT" ]]; then
+    for localization in "$LOCALIZATION_ROOT"/*.lproj(N); do
+        ditto "$localization" "$TEMP_APP/Contents/Resources/${localization:t}"
+    done
+fi
+
 SPARKLE_FRAMEWORK="$(
     find "$ROOT/.build" -path '*/release/Sparkle.framework' -type d -print -quit
 )"

@@ -22,7 +22,7 @@ final class ClipboardCollectionView: NSCollectionView {
 
 @MainActor
 private final class ClipboardEmptyStateView: NSView {
-    let button = NSButton(title: "显示全部", target: nil, action: nil)
+    let button = NSButton(title: L10n.text("clipboard.show-all"), target: nil, action: nil)
     private let symbolView = NSImageView()
     private let titleLabel = NSTextField(labelWithString: "")
 
@@ -40,7 +40,7 @@ private final class ClipboardEmptyStateView: NSView {
 
         button.controlSize = .small
         button.bezelStyle = .rounded
-        button.setAccessibilityLabel("显示全部剪贴板记录")
+        button.setAccessibilityLabel(L10n.text("accessibility.show-all-clipboard-items"))
 
         let stack = NSStackView(views: [symbolView, titleLabel, button])
         stack.orientation = .vertical
@@ -64,13 +64,13 @@ private final class ClipboardEmptyStateView: NSView {
     func configure(query: String, kind: ClipboardKind?, historyIsEmpty: Bool) {
         if !query.isEmpty {
             symbolView.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
-            titleLabel.stringValue = "没有找到匹配内容"
+            titleLabel.stringValue = L10n.text("clipboard.empty.no-matches")
         } else if let kind {
             symbolView.image = NSImage(systemSymbolName: kind.symbolName, accessibilityDescription: nil)
-            titleLabel.stringValue = "没有\(kind.title)记录"
+            titleLabel.stringValue = L10n.text("clipboard.empty.no-kind.format", kind.title)
         } else {
             symbolView.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: nil)
-            titleLabel.stringValue = "剪贴板历史为空"
+            titleLabel.stringValue = L10n.text("clipboard.empty.history")
         }
         button.isHidden = historyIsEmpty && query.isEmpty && kind == nil
         setAccessibilityLabel(titleLabel.stringValue)
@@ -93,20 +93,34 @@ final class ClipboardTrayViewController: NSViewController,
 
     private let searchField = NSSearchField()
     private let kindControl = NSSegmentedControl(
-        labels: ["全部", "文本", "图片", "链接", "文件", "代码"],
+        labels: [
+            L10n.text("clipboard.kind.all"),
+            ClipboardKind.text.title,
+            ClipboardKind.image.title,
+            ClipboardKind.link.title,
+            ClipboardKind.file.title,
+            ClipboardKind.code.title
+        ],
         trackingMode: .selectOne,
         target: nil,
         action: nil
     )
     private let kindPopup = NSPopUpButton()
     private let positionPopup = NSPopUpButton()
-    private let privacyLabel = NSButton(title: "仅存储在本机", target: nil, action: nil)
+    private let privacyLabel = NSButton(
+        title: L10n.text("clipboard.local-only"),
+        target: nil,
+        action: nil
+    )
     private let collectionView = ClipboardCollectionView()
     private let scrollView = NSScrollView()
     private let emptyStateView = ClipboardEmptyStateView(frame: .zero)
     private let flowLayout = NSCollectionViewFlowLayout()
     private let toolbar = NSStackView()
-    private let keyboardHint = NSTextField(labelWithString: "↩ 粘贴   ⌥↩ 纯文本   Esc 关闭")
+    private let toolbarSpacer = NSView()
+    private let keyboardHint = NSTextField(
+        labelWithString: L10n.text("clipboard.keyboard-hint.paste")
+    )
     private var searchWidthConstraint: NSLayoutConstraint?
 
     private var allItems: [ClipboardItem] = []
@@ -120,7 +134,7 @@ final class ClipboardTrayViewController: NSViewController,
         root.translatesAutoresizingMaskIntoConstraints = false
         view = root
 
-        searchField.placeholderString = "搜索…"
+        searchField.placeholderString = L10n.text("clipboard.search-placeholder")
         searchField.controlSize = .small
         searchField.delegate = self
         searchField.translatesAutoresizingMaskIntoConstraints = false
@@ -133,7 +147,14 @@ final class ClipboardTrayViewController: NSViewController,
         kindControl.action = #selector(kindChanged)
         kindControl.translatesAutoresizingMaskIntoConstraints = false
 
-        kindPopup.addItems(withTitles: ["全部", "文本", "图片", "链接", "文件", "代码"])
+        kindPopup.addItems(withTitles: [
+            L10n.text("clipboard.kind.all"),
+            ClipboardKind.text.title,
+            ClipboardKind.image.title,
+            ClipboardKind.link.title,
+            ClipboardKind.file.title,
+            ClipboardKind.code.title
+        ])
         kindPopup.controlSize = .small
         kindPopup.target = self
         kindPopup.action = #selector(kindChanged)
@@ -144,7 +165,7 @@ final class ClipboardTrayViewController: NSViewController,
         positionPopup.controlSize = .small
         positionPopup.target = self
         positionPopup.action = #selector(positionChanged)
-        positionPopup.widthAnchor.constraint(equalToConstant: 68).isActive = true
+        positionPopup.widthAnchor.constraint(equalToConstant: 88).isActive = true
 
         privacyLabel.font = .systemFont(ofSize: 10.5)
         privacyLabel.controlSize = .small
@@ -166,7 +187,7 @@ final class ClipboardTrayViewController: NSViewController,
         toolbar.addArrangedSubview(searchField)
         toolbar.addArrangedSubview(kindControl)
         toolbar.addArrangedSubview(kindPopup)
-        toolbar.addArrangedSubview(NSView())
+        toolbar.addArrangedSubview(toolbarSpacer)
         toolbar.addArrangedSubview(privacyLabel)
         toolbar.addArrangedSubview(positionPopup)
         toolbar.addArrangedSubview(keyboardHint)
@@ -239,8 +260,8 @@ final class ClipboardTrayViewController: NSViewController,
 
     func setAutomaticPasteAvailable(_ isAvailable: Bool) {
         keyboardHint.stringValue = isAvailable
-            ? "↩ 粘贴   ⌥↩ 纯文本   Esc 关闭"
-            : "↩ 复制   授权后自动粘贴   Esc 关闭"
+            ? L10n.text("clipboard.keyboard-hint.paste")
+            : L10n.text("clipboard.keyboard-hint.copy")
     }
 
     func setPasteboardAccessState(_ state: PasteboardAccessState) {
@@ -262,7 +283,9 @@ final class ClipboardTrayViewController: NSViewController,
         kindPopup.isHidden = horizontal
         privacyLabel.imagePosition = horizontal ? .imageLeading : .imageOnly
         keyboardHint.isHidden = !horizontal
-        searchWidthConstraint?.constant = horizontal ? 170 : 118
+        toolbarSpacer.isHidden = !horizontal
+        toolbar.spacing = horizontal ? 8 : 6
+        searchWidthConstraint?.constant = horizontal ? 170 : 94
         updatePasteboardAccessPresentation()
         collectionView.collectionViewLayout?.invalidateLayout()
     }
@@ -413,18 +436,22 @@ final class ClipboardTrayViewController: NSViewController,
         switch pasteboardAccessState {
         case .available:
             symbolName = "checkmark.shield"
-            horizontalTitle = "仅存储在本机"
+            horizontalTitle = L10n.text("clipboard.local-only")
         case .needsUserAction:
             symbolName = "hand.raised"
-            horizontalTitle = "允许剪贴板访问"
+            horizontalTitle = L10n.text("permission.clipboard.allow")
         case .denied:
             symbolName = "exclamationmark.shield"
-            horizontalTitle = "剪贴板访问已拒绝"
+            horizontalTitle = L10n.text("permission.clipboard.denied.short")
         }
         privacyLabel.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
         privacyLabel.title = currentPosition.isHorizontal ? horizontalTitle : ""
         privacyLabel.isEnabled = pasteboardAccessState != .available
-        privacyLabel.toolTip = "\(pasteboardAccessState.title)。\(pasteboardAccessState.detail)"
+        privacyLabel.toolTip = L10n.text(
+            "permission.clipboard.summary.format",
+            pasteboardAccessState.title,
+            pasteboardAccessState.detail
+        )
         privacyLabel.setAccessibilityLabel(pasteboardAccessState.title)
         privacyLabel.setAccessibilityHelp(pasteboardAccessState.detail)
     }

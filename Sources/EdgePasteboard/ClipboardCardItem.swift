@@ -60,7 +60,11 @@ private class TextualCardBodyView: ClipboardCardBodyView {
             systemSymbolName: symbolName,
             accessibilityDescription: item.kind.title
         )
-        setAccessibilityLabel("\(item.kind.title)：\(item.content)")
+        setAccessibilityLabel(L10n.text(
+            "accessibility.card-content.format",
+            item.kind.title,
+            item.content
+        ))
     }
 
     override func prepareForReuse() {
@@ -91,7 +95,7 @@ private final class ImageCardBodyView: ClipboardCardBodyView {
 
         fallbackView.image = NSImage(
             systemSymbolName: "photo.on.rectangle",
-            accessibilityDescription: "图片不可用"
+            accessibilityDescription: L10n.text("accessibility.image-unavailable")
         )
         fallbackView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 25, weight: .regular)
         fallbackView.contentTintColor = .secondaryLabelColor
@@ -118,13 +122,19 @@ private final class ImageCardBodyView: ClipboardCardBodyView {
         let image = ImageThumbnailCache.shared.image(for: item)
         imageLayer.contents = image
         fallbackView.isHidden = image != nil
-        setAccessibilityLabel(image == nil ? "正在加载图片" : item.content)
+        setAccessibilityLabel(image == nil
+            ? L10n.text("accessibility.image-loading")
+            : item.displayTitle
+        )
         guard image == nil else { return }
         ImageThumbnailCache.shared.requestImage(for: item) { [weak self] image in
             guard let self, representedItemID == item.id else { return }
             imageLayer.contents = image
             fallbackView.isHidden = image != nil
-            setAccessibilityLabel(image == nil ? "图片不可用" : item.content)
+            setAccessibilityLabel(image == nil
+                ? L10n.text("accessibility.image-unavailable")
+                : item.displayTitle
+            )
         }
     }
 
@@ -199,7 +209,7 @@ private final class FileCardBodyView: ClipboardCardBodyView {
         nameLabel.toolTip = path ?? name
         stateLabel.stringValue = ""
         stateLabel.isHidden = true
-        setAccessibilityLabel("文件：\(name)")
+        setAccessibilityLabel(L10n.text("accessibility.file.format", name))
 
         guard let path else { return }
         availabilityTask = Task { @MainActor [weak self] in
@@ -207,9 +217,14 @@ private final class FileCardBodyView: ClipboardCardBodyView {
                 FileManager.default.fileExists(atPath: path)
             }.value
             guard let self, !Task.isCancelled, representedItemID == item.id else { return }
-            stateLabel.stringValue = isAvailable ? "" : "文件不可用"
+            stateLabel.stringValue = isAvailable
+                ? ""
+                : L10n.text("accessibility.file-unavailable")
             stateLabel.isHidden = isAvailable
-            setAccessibilityLabel(isAvailable ? "文件：\(name)" : "文件：\(name)，文件不可用")
+            setAccessibilityLabel(isAvailable
+                ? L10n.text("accessibility.file.format", name)
+                : L10n.text("accessibility.file-unavailable.format", name)
+            )
         }
     }
 
@@ -279,7 +294,10 @@ final class ClipboardCardItem: NSCollectionViewItem {
         shortcutLabel.alignment = .right
         shortcutLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        pinView.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "已置顶")
+        pinView.image = NSImage(
+            systemSymbolName: "pin.fill",
+            accessibilityDescription: L10n.text("accessibility.pinned")
+        )
         pinView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
         pinView.contentTintColor = .secondaryLabelColor
         pinView.translatesAutoresizingMaskIntoConstraints = false
@@ -375,12 +393,17 @@ final class ClipboardCardItem: NSCollectionViewItem {
             guard let self, representedItemID == item.id else { return }
             sourceIconView.image = image
         }
-        let sourceName = item.sourceApplication.isEmpty ? "未知应用" : item.sourceApplication
-        sourceIconView.toolTip = "来自 \(sourceName)"
+        let sourceName = item.sourceDisplayName
+        sourceIconView.toolTip = L10n.text("accessibility.source.format", sourceName)
         sourceIconView.setAccessibilityElement(true)
-        sourceIconView.setAccessibilityLabel("来自\(sourceName)")
+        sourceIconView.setAccessibilityLabel(L10n.text("accessibility.source.format", sourceName))
 
-        let cardDescription = "\(item.kind.title)，\(item.displayTitle)，\(item.relativeTime)"
+        let cardDescription = L10n.text(
+            "accessibility.card-summary.format",
+            item.kind.title,
+            item.displayTitle,
+            item.relativeTime
+        )
         view.setAccessibilityLabel(cardDescription)
         updateSelectionAppearance()
     }

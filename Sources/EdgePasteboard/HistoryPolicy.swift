@@ -8,10 +8,10 @@ enum HistoryRetention: Int, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .oneDay: "1 天"
-        case .sevenDays: "7 天"
-        case .thirtyDays: "30 天"
-        case .forever: "永久"
+        case .oneDay: L10n.text("history.retention.one-day")
+        case .sevenDays: L10n.text("history.retention.seven-days")
+        case .thirtyDays: L10n.text("history.retention.thirty-days")
+        case .forever: L10n.text("history.retention.forever")
         }
     }
 
@@ -27,7 +27,7 @@ enum HistoryDisplayLimit: Int, CaseIterable, Hashable, Sendable {
     case twoHundred = 200
     case fiveHundred = 500
 
-    var title: String { "最新 \(rawValue) 条" }
+    var title: String { L10n.text("history.display-limit.format", rawValue) }
 }
 
 enum HistoryPreferences {

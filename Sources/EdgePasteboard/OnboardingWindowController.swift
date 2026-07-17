@@ -33,7 +33,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Edge Pasteboard 使用引导"
+        window.title = L10n.text("onboarding.window-title")
         window.isReleasedWhenClosed = false
         window.center()
         super.init(window: window)
@@ -111,17 +111,20 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     private func renderWelcome() {
         let icon = NSImageView(image: NSApp.applicationIconImage)
         icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.setAccessibilityLabel("Edge Pasteboard 应用图标")
+        icon.setAccessibilityLabel(L10n.text("accessibility.app-icon"))
         NSLayoutConstraint.activate([
             icon.widthAnchor.constraint(equalToConstant: 94),
             icon.heightAnchor.constraint(equalToConstant: 94)
         ])
         contentStack.addArrangedSubview(icon)
         contentStack.addArrangedSubview(titleLabel("Edge Pasteboard"))
-        contentStack.addArrangedSubview(bodyLabel("随时找回刚刚复制的内容。"))
-        contentStack.addArrangedSubview(noteLabel("剪贴板历史仅保存在这台 Mac。"))
+        contentStack.addArrangedSubview(bodyLabel(L10n.text("onboarding.welcome.body")))
+        contentStack.addArrangedSubview(noteLabel(L10n.text("onboarding.welcome.privacy")))
         contentStack.addArrangedSubview(NSView())
-        contentStack.addArrangedSubview(primaryButton("继续", action: #selector(nextStep)))
+        contentStack.addArrangedSubview(primaryButton(
+            L10n.text("common.continue"),
+            action: #selector(nextStep)
+        ))
     }
 
     private func renderPasteboardPermission() {
@@ -131,29 +134,35 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
 
         contentStack.addArrangedSubview(symbolView(
             available ? "checkmark.circle.fill" : "doc.on.clipboard",
-            accessibilityLabel: "剪贴板访问"
+            accessibilityLabel: L10n.text("onboarding.clipboard-access.title")
         ))
-        contentStack.addArrangedSubview(titleLabel("剪贴板访问"))
+        contentStack.addArrangedSubview(titleLabel(L10n.text("onboarding.clipboard-access.title")))
         contentStack.addArrangedSubview(bodyLabel(
-            "Edge Pasteboard 需要读取你主动复制的内容，才能生成剪贴板历史。"
+            L10n.text("onboarding.clipboard-access.body")
         ))
         let stateLabel = noteLabel(available
-            ? "✓ 已授权，剪贴板历史会仅保存在这台 Mac。"
-            : "\(state.title)\n\(state.detail)"
+            ? L10n.text("onboarding.clipboard-access.authorized")
+            : L10n.text("onboarding.clipboard-access.state.format", state.title, state.detail)
         )
         stateLabel.setAccessibilityIdentifier("pasteboardAuthorizationStatus")
         if available {
             stateLabel.textColor = .systemGreen
             stateLabel.font = .systemFont(ofSize: 12, weight: .semibold)
         }
-        stateLabel.setAccessibilityLabel("\(state.title)。\(state.detail)")
+        stateLabel.setAccessibilityLabel(L10n.text(
+            "permission.clipboard.summary.format",
+            state.title,
+            state.detail
+        ))
         contentStack.addArrangedSubview(stateLabel)
         contentStack.addArrangedSubview(NSView())
 
         let buttons = buttonRow()
         let requestTitle = available
-            ? "继续"
-            : (state == .denied ? "打开系统设置" : "允许剪贴板访问")
+            ? L10n.text("common.continue")
+            : (state == .denied
+                ? L10n.text("common.open-system-settings")
+                : L10n.text("permission.clipboard.allow"))
         let request = NSButton(
             title: requestTitle,
             target: self,
@@ -164,7 +173,10 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         request.setAccessibilityLabel(requestTitle)
         buttons.addArrangedSubview(request)
         if !available {
-            buttons.addArrangedSubview(secondaryButton("稍后设置", action: #selector(nextStep)))
+            buttons.addArrangedSubview(secondaryButton(
+                L10n.text("common.set-up-later"),
+                action: #selector(nextStep)
+            ))
         }
         contentStack.addArrangedSubview(buttons)
     }
@@ -177,17 +189,17 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
 
         contentStack.addArrangedSubview(symbolView(
             available ? "checkmark.circle.fill" : "hand.tap",
-            accessibilityLabel: "自动粘贴设置"
+            accessibilityLabel: L10n.text("accessibility.automatic-paste-settings")
         ))
-        contentStack.addArrangedSubview(titleLabel("自动粘贴"))
+        contentStack.addArrangedSubview(titleLabel(L10n.text("onboarding.automatic-paste.title")))
         contentStack.addArrangedSubview(bodyLabel(
-            "选择一条历史记录后，Edge Pasteboard 可以自动返回原应用并发送一次 ⌘V。"
+            L10n.text("onboarding.automatic-paste.body")
         ))
         let status = noteLabel(available
             ? (enabled
-                ? "✓ 已授权，自动粘贴已启用。"
-                : "✓ 已授权，点击下方按钮启用自动粘贴。")
-            : "如果系统没有再次弹窗，请在“系统设置 → 隐私与安全性 → 辅助功能”中允许 Edge Pasteboard；列表中没有时可点 ＋ 添加当前安装的 App。"
+                ? L10n.text("onboarding.automatic-paste.authorized-enabled")
+                : L10n.text("onboarding.automatic-paste.authorized-disabled"))
+            : L10n.text("onboarding.automatic-paste.authorization-help")
         )
         status.setAccessibilityIdentifier("automaticPasteAuthorizationStatus")
         if available {
@@ -200,8 +212,10 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         let buttons = buttonRow()
         let enable = NSButton(
             title: available
-                ? (enabled ? "继续" : "启用并继续")
-                : "启用自动粘贴",
+                ? (enabled
+                    ? L10n.text("common.continue")
+                    : L10n.text("onboarding.automatic-paste.enable-and-continue"))
+                : L10n.text("onboarding.automatic-paste.enable"),
             target: self,
             action: available && enabled
                 ? #selector(nextStep)
@@ -214,11 +228,11 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         buttons.addArrangedSubview(enable)
         if !available {
             buttons.addArrangedSubview(secondaryButton(
-                "打开系统设置",
+                L10n.text("common.open-system-settings"),
                 action: #selector(openAutomaticPasteSettings)
             ))
             buttons.addArrangedSubview(secondaryButton(
-                "暂不启用",
+                L10n.text("onboarding.automatic-paste.not-now"),
                 action: #selector(skipAutomaticPaste)
             ))
         }
@@ -267,13 +281,18 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func renderShortcuts() {
-        contentStack.addArrangedSubview(symbolView("command", accessibilityLabel: "快捷键设置"))
-        contentStack.addArrangedSubview(titleLabel("快捷键与停靠位置"))
+        contentStack.addArrangedSubview(symbolView(
+            "command",
+            accessibilityLabel: L10n.text("accessibility.shortcut-settings")
+        ))
+        contentStack.addArrangedSubview(titleLabel(L10n.text("onboarding.shortcuts.title")))
         contentStack.addArrangedSubview(bodyLabel(
-            "打开面板：⇧⌘V\n快速选择：⌘1 至 ⌘9\n粘贴：回车\n纯文本粘贴：⌥回车\n关闭：Esc"
+            L10n.text("onboarding.shortcuts.body")
         ))
 
-        let positionLabel = NSTextField(labelWithString: "默认停靠位置")
+        let positionLabel = NSTextField(
+            labelWithString: L10n.text("onboarding.default-position")
+        )
         positionLabel.font = .systemFont(ofSize: 12, weight: .semibold)
         contentStack.addArrangedSubview(positionLabel)
 
@@ -284,10 +303,13 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
             action: #selector(positionChanged(_:))
         )
         positions.selectedSegment = EdgePosition.allCases.firstIndex(of: currentPosition()) ?? 0
-        positions.setAccessibilityLabel("默认停靠位置")
+        positions.setAccessibilityLabel(L10n.text("onboarding.default-position"))
         contentStack.addArrangedSubview(positions)
         contentStack.addArrangedSubview(NSView())
-        contentStack.addArrangedSubview(primaryButton("完成", action: #selector(finish)))
+        contentStack.addArrangedSubview(primaryButton(
+            L10n.text("common.done"),
+            action: #selector(finish)
+        ))
     }
 
     private func titleLabel(_ value: String) -> NSTextField {

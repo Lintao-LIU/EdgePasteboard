@@ -23,7 +23,50 @@ final class ClipboardModelTests: XCTestCase {
             "text", "code", "link", "image", "file"
         ])
         XCTAssertEqual(ClipboardKind.code.symbolName, "chevron.left.forwardslash.chevron.right")
-        XCTAssertEqual(ClipboardKind.file.title, "文件")
+        XCTAssertEqual(ClipboardKind.file.title, L10n.text("clipboard.kind.file"))
+    }
+
+    func testSupportedLocalizationsResolveAndUnsupportedLanguageFallsBack() {
+        let expected: [String: String] = [
+            "en": "Check for Updates…",
+            "zh-Hans": "检查更新…",
+            "zh-HK": "檢查更新…",
+            "zh-TW": "檢查更新…"
+        ]
+
+        for (language, value) in expected {
+            XCTAssertEqual(
+                L10n.text("menu.check-for-updates", language: language),
+                value,
+                "Unexpected translation for \(language)"
+            )
+        }
+        XCTAssertEqual(
+            L10n.text("menu.check-for-updates", language: "fr"),
+            expected["zh-Hans"]
+        )
+    }
+
+    @MainActor
+    func testSideToolbarFitsNarrowPanelWithoutOverlappingControls() {
+        let controller = ClipboardTrayViewController()
+        controller.loadView()
+        controller.view.frame = NSRect(x: 0, y: 0, width: 320, height: 500)
+        controller.setPosition(.left)
+        controller.view.layoutSubtreeIfNeeded()
+
+        let toolbar = controller.view.subviews.compactMap { $0 as? NSStackView }.first
+        let visibleControls = toolbar?.arrangedSubviews.filter { !$0.isHidden } ?? []
+        XCTAssertEqual(visibleControls.count, 4)
+
+        for (left, right) in zip(visibleControls, visibleControls.dropFirst()) {
+            XCTAssertLessThanOrEqual(left.frame.maxX, right.frame.minX)
+        }
+        XCTAssertGreaterThanOrEqual(visibleControls.first?.frame.minX ?? -1, 0)
+        XCTAssertLessThanOrEqual(
+            visibleControls.last?.frame.maxX ?? .greatestFiniteMagnitude,
+            toolbar?.bounds.maxX ?? 0
+        )
     }
 
     func testClassifierRecognizesLinkCodeAndText() {
@@ -488,7 +531,7 @@ final class ClipboardModelTests: XCTestCase {
 
         var views = controller.window?.contentView.map(descendants) ?? []
         var buttonTitles = views.compactMap { ($0 as? NSButton)?.title }
-        XCTAssertTrue(buttonTitles.contains("暂不启用"))
+        XCTAssertTrue(buttonTitles.contains(L10n.text("onboarding.automatic-paste.not-now")))
 
         permissionGranted = true
         controller.refreshIfVisible()
@@ -497,9 +540,9 @@ final class ClipboardModelTests: XCTestCase {
         let labels = views.compactMap { ($0 as? NSTextField)?.stringValue }
         buttonTitles = views.compactMap { ($0 as? NSButton)?.title }
 
-        XCTAssertTrue(labels.contains("✓ 已授权，自动粘贴已启用。"))
-        XCTAssertTrue(buttonTitles.contains("继续"))
-        XCTAssertFalse(buttonTitles.contains("暂不启用"))
+        XCTAssertTrue(labels.contains(L10n.text("onboarding.automatic-paste.authorized-enabled")))
+        XCTAssertTrue(buttonTitles.contains(L10n.text("common.continue")))
+        XCTAssertFalse(buttonTitles.contains(L10n.text("onboarding.automatic-paste.not-now")))
     }
 
     @MainActor
@@ -521,9 +564,9 @@ final class ClipboardModelTests: XCTestCase {
             $0.accessibilityIdentifier() == "pasteboardAuthorizationStatus"
         } as? NSTextField
 
-        XCTAssertTrue(labels.contains("✓ 已授权，剪贴板历史会仅保存在这台 Mac。"))
-        XCTAssertTrue(buttonTitles.contains("继续"))
-        XCTAssertFalse(buttonTitles.contains("稍后设置"))
+        XCTAssertTrue(labels.contains(L10n.text("onboarding.clipboard-access.authorized")))
+        XCTAssertTrue(buttonTitles.contains(L10n.text("common.continue")))
+        XCTAssertFalse(buttonTitles.contains(L10n.text("common.set-up-later")))
         XCTAssertEqual(status?.textColor, .systemGreen)
     }
 

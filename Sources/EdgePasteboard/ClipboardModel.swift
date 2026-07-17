@@ -13,11 +13,11 @@ enum ClipboardKind: String, Codable, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .text: "文本"
-        case .code: "代码"
-        case .link: "链接"
-        case .image: "图片"
-        case .file: "文件"
+        case .text: L10n.text("clipboard.kind.text")
+        case .code: L10n.text("clipboard.kind.code")
+        case .link: L10n.text("clipboard.kind.link")
+        case .image: L10n.text("clipboard.kind.image")
+        case .file: L10n.text("clipboard.kind.file")
         }
     }
 
@@ -58,23 +58,41 @@ struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
 
     var relativeTime: String {
         let seconds = max(0, Int(Date().timeIntervalSince(createdAt)))
-        if seconds < 60 { return "刚刚" }
-        if seconds < 3_600 { return "\(seconds / 60) 分钟前" }
-        if seconds < 86_400 { return "\(seconds / 3_600) 小时前" }
-        return createdAt.formatted(date: .abbreviated, time: .omitted)
+        if seconds < 60 { return L10n.text("time.just-now") }
+        if seconds < 86_400 {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.locale = Locale(identifier: L10n.language)
+            formatter.dateTimeStyle = .numeric
+            formatter.unitsStyle = .full
+            return formatter.localizedString(for: createdAt, relativeTo: Date())
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: L10n.language)
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: createdAt)
     }
 
     var displayTitle: String {
         if kind == .file, let filePath {
             return URL(fileURLWithPath: filePath).lastPathComponent
         }
+        if kind == .image, title.isEmpty || title == "图片" {
+            return kind.title
+        }
         return title
+    }
+
+    var sourceDisplayName: String {
+        sourceApplication.isEmpty || sourceApplication == "未知应用"
+            ? L10n.text("common.unknown-application")
+            : sourceApplication
     }
 
     var previewText: String {
         switch kind {
         case .image:
-            return "图片预览"
+            return L10n.text("clipboard.image-preview")
         case .file:
             return filePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? content
         default:
@@ -106,10 +124,10 @@ enum ClipboardImageStoreFailure: Equatable, Sendable {
 
     var userMessage: String {
         switch self {
-        case .tooLarge: "图片过大，未加入剪贴板历史"
-        case .invalidImage: "无法读取这张图片，未加入剪贴板历史"
-        case .storageLimitReached: "图片历史已达到 512 MB 上限，请删除部分图片后重试"
-        case .writeFailed: "图片保存失败，未加入剪贴板历史"
+        case .tooLarge: L10n.text("error.image.too-large")
+        case .invalidImage: L10n.text("error.image.invalid")
+        case .storageLimitReached: L10n.text("error.image.storage-limit")
+        case .writeFailed: L10n.text("error.image.write-failed")
         }
     }
 }
@@ -359,8 +377,8 @@ enum HistoryRecoveryStatus: Equatable, Sendable {
 
     var userMessage: String {
         switch self {
-        case .restoredBackup: "历史文件损坏，已自动从备份恢复"
-        case .startedEmptyAfterCorruption: "历史文件损坏且无法恢复，原文件已保留供排查"
+        case .restoredBackup: L10n.text("history.recovery.restored-backup")
+        case .startedEmptyAfterCorruption: L10n.text("history.recovery.started-empty")
         }
     }
 }

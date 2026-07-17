@@ -8,10 +8,10 @@ enum EdgePosition: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .bottom: "底部"
-        case .top: "顶部"
-        case .left: "左侧"
-        case .right: "右侧"
+        case .bottom: L10n.text("position.bottom")
+        case .top: L10n.text("position.top")
+        case .left: L10n.text("position.left")
+        case .right: L10n.text("position.right")
         }
     }
 

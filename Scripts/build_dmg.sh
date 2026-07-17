@@ -266,6 +266,7 @@ ZIP_SIZE="$(du -h "$FINAL_ZIP" | awk '{print $1}')"
 APPCAST_PATH=""
 if [[ "${UPDATE_APPCAST:-0}" == "1" ]]; then
     GENERATE_APPCAST="${SPARKLE_GENERATE_APPCAST:-}"
+    SIGN_UPDATE="${SPARKLE_SIGN_UPDATE:-}"
     if [[ -z "$GENERATE_APPCAST" ]]; then
         for artifact_root in \
             "$DERIVED_DATA/SourcePackages/artifacts" \
@@ -280,14 +281,41 @@ if [[ "${UPDATE_APPCAST:-0}" == "1" ]]; then
     fi
     [[ -x "$GENERATE_APPCAST" ]] \
         || fail "Sparkle generate_appcast was not found; resolve the package or set SPARKLE_GENERATE_APPCAST"
+    if [[ -z "$SIGN_UPDATE" && -x "${GENERATE_APPCAST:h}/sign_update" ]]; then
+        SIGN_UPDATE="${GENERATE_APPCAST:h}/sign_update"
+    fi
+    if [[ -z "$SIGN_UPDATE" ]]; then
+        for artifact_root in \
+            "$DERIVED_DATA/SourcePackages/artifacts" \
+            "${CLONED_SOURCE_PACKAGES_DIR_PATH:-$ROOT/.build}/artifacts"; do
+            [[ -d "$artifact_root" ]] || continue
+            SIGN_UPDATE="$(
+                find "$artifact_root" -type f -name sign_update \
+                    -perm -111 -print -quit
+            )"
+            [[ -n "$SIGN_UPDATE" ]] && break
+        done
+    fi
+    [[ -x "$SIGN_UPDATE" ]] \
+        || fail "Sparkle sign_update was not found; resolve the package or set SPARKLE_SIGN_UPDATE"
+    command -v python3 >/dev/null || fail "python3 is required to localize the appcast"
+    command -v xmllint >/dev/null || fail "xmllint is required to validate the appcast"
 
     mkdir -p "$APPCAST_ARCHIVES"
     ditto "$FINAL_ZIP" "$APPCAST_ARCHIVES/${FINAL_ZIP:t}"
-    RELEASE_NOTES_SOURCE="${RELEASE_NOTES_FILE:-$ROOT/Documentation/RELEASE_NOTES_v$VERSION.md}"
-    if [[ -f "$RELEASE_NOTES_SOURCE" ]]; then
-        ditto "$RELEASE_NOTES_SOURCE" \
-            "$APPCAST_ARCHIVES/${${FINAL_ZIP:t}:r}.md"
-    fi
+    RELEASE_NOTES_EN_SOURCE="${RELEASE_NOTES_EN_FILE:-$ROOT/Documentation/RELEASE_NOTES_v$VERSION.en.md}"
+    RELEASE_NOTES_ZH_HANS_SOURCE="${RELEASE_NOTES_ZH_HANS_FILE:-${RELEASE_NOTES_FILE:-$ROOT/Documentation/RELEASE_NOTES_v$VERSION.md}}"
+    RELEASE_NOTES_ZH_HK_SOURCE="${RELEASE_NOTES_ZH_HK_FILE:-$ROOT/Documentation/RELEASE_NOTES_v$VERSION.zh-HK.md}"
+    RELEASE_NOTES_ZH_TW_SOURCE="${RELEASE_NOTES_ZH_TW_FILE:-$ROOT/Documentation/RELEASE_NOTES_v$VERSION.zh-TW.md}"
+    for notes in \
+        "$RELEASE_NOTES_EN_SOURCE" \
+        "$RELEASE_NOTES_ZH_HANS_SOURCE" \
+        "$RELEASE_NOTES_ZH_HK_SOURCE" \
+        "$RELEASE_NOTES_ZH_TW_SOURCE"; do
+        [[ -s "$notes" ]] || fail "missing or empty localized release notes: $notes"
+    done
+    ditto "$RELEASE_NOTES_ZH_HANS_SOURCE" \
+        "$APPCAST_ARCHIVES/${${FINAL_ZIP:t}:r}.md"
 
     APPCAST_PATH="${APPCAST_OUTPUT_PATH:-$ROOT/appcast.xml}"
     APPCAST_TEMP="$APPCAST_ARCHIVES/appcast.xml"
@@ -300,7 +328,7 @@ if [[ "${UPDATE_APPCAST:-0}" == "1" ]]; then
         sparkle_key_args=(--account "${SPARKLE_KEY_ACCOUNT:-io.gitee.beyondego.edgepasteboard}")
     fi
 
-    print "==> Generate signed Sparkle appcast"
+    print "==> Generate Sparkle appcast"
     "$GENERATE_APPCAST" \
         "${sparkle_key_args[@]}" \
         --download-url-prefix "$DOWNLOAD_PREFIX" \
@@ -310,9 +338,32 @@ if [[ "${UPDATE_APPCAST:-0}" == "1" ]]; then
         --maximum-deltas 0 \
         "$APPCAST_ARCHIVES"
     [[ -f "$APPCAST_TEMP" ]] || fail "generate_appcast did not produce appcast.xml"
+
+    print "==> Embed localized release notes before final appcast signing"
+    python3 "$ROOT/Scripts/localize_appcast.py" \
+        --appcast "$APPCAST_TEMP" \
+        --version "$VERSION" \
+        --notes "en=$RELEASE_NOTES_EN_SOURCE" \
+        --notes "zh-Hans=$RELEASE_NOTES_ZH_HANS_SOURCE" \
+        --notes "zh-HK=$RELEASE_NOTES_ZH_HK_SOURCE" \
+        --notes "zh-TW=$RELEASE_NOTES_ZH_TW_SOURCE"
+    xmllint --noout "$APPCAST_TEMP" \
+        || fail "localized appcast is not valid XML"
+
+    print "==> Final-sign and verify localized Sparkle appcast"
+    "$SIGN_UPDATE" "${sparkle_key_args[@]}" "$APPCAST_TEMP"
+    "$SIGN_UPDATE" "${sparkle_key_args[@]}" --verify "$APPCAST_TEMP"
+    python3 "$ROOT/Scripts/localize_appcast.py" \
+        --validate-only \
+        --appcast "$APPCAST_TEMP" \
+        --version "$VERSION" \
+        --notes "en=$RELEASE_NOTES_EN_SOURCE" \
+        --notes "zh-Hans=$RELEASE_NOTES_ZH_HANS_SOURCE" \
+        --notes "zh-HK=$RELEASE_NOTES_ZH_HK_SOURCE" \
+        --notes "zh-TW=$RELEASE_NOTES_ZH_TW_SOURCE"
+    xmllint --noout "$APPCAST_TEMP" \
+        || fail "signed appcast is not valid XML"
     ditto "$APPCAST_TEMP" "$APPCAST_PATH"
-    xmllint --noout "$APPCAST_PATH" \
-        || fail "generated appcast is not valid XML"
 fi
 
 print ""

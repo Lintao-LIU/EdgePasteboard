@@ -25,11 +25,11 @@ extension AppDelegate {
         loginItem?.state = status == .enabled ? .on : .off
         switch status {
         case .enabled:
-            loginItem?.title = "登录时自动启动：已启用"
+            loginItem?.title = L10n.text("menu.launch-at-login.enabled")
         case .requiresApproval:
-            loginItem?.title = "登录时自动启动：需要批准"
+            loginItem?.title = L10n.text("menu.launch-at-login.needs-approval")
         default:
-            loginItem?.title = "登录时自动启动"
+            loginItem?.title = L10n.text("menu.launch-at-login")
         }
     }
 
@@ -38,7 +38,7 @@ extension AppDelegate {
         alert.alertStyle = .warning
         alert.messageText = title
         alert.informativeText = error.localizedDescription
-        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: L10n.text("common.ok"))
         alert.runModal()
     }
 
@@ -64,7 +64,9 @@ extension AppDelegate {
     @objc func togglePause() {
         monitor.setPaused(!monitor.isPaused)
         pauseItem?.state = monitor.isPaused ? .on : .off
-        pauseItem?.title = monitor.isPaused ? "继续记录" : "暂停记录"
+        pauseItem?.title = monitor.isPaused
+            ? L10n.text("menu.resume-recording")
+            : L10n.text("menu.pause-recording")
     }
 
     @objc func changePosition(_ sender: NSMenuItem) {
@@ -80,7 +82,7 @@ extension AppDelegate {
               let retention = HistoryRetention(rawValue: rawValue) else { return }
         monitor.setHistoryRetention(retention)
         updateHistoryPreferenceMenus()
-        statusHUD.show("历史记录保留时间：\(retention.title)")
+        statusHUD.show(L10n.text("hud.retention-changed.format", retention.title))
     }
 
     @objc func changeHistoryDisplayLimit(_ sender: NSMenuItem) {
@@ -88,7 +90,7 @@ extension AppDelegate {
               let limit = HistoryDisplayLimit(rawValue: rawValue) else { return }
         monitor.setHistoryDisplayLimit(limit)
         updateHistoryPreferenceMenus()
-        statusHUD.show("显示\(limit.title)，置顶内容除外")
+        statusHUD.show(L10n.text("hud.display-limit-changed.format", limit.title))
     }
 
     @objc func showPasteboardAccessStatus() {
@@ -120,7 +122,7 @@ extension AppDelegate {
             openAutomaticPasteSettings()
             return
         }
-        statusHUD.show("自动粘贴已启用")
+        statusHUD.show(L10n.text("hud.automatic-paste-enabled"))
     }
 
     @objc func toggleOperationSounds() {
@@ -142,7 +144,7 @@ extension AppDelegate {
             }
             refreshLoginItem()
         } catch {
-            showError(title: "无法更改登录启动设置", error: error)
+            showError(title: L10n.text("error.launch-at-login.title"), error: error)
         }
     }
 
@@ -153,26 +155,27 @@ extension AppDelegate {
     @objc func clearHistory() {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "清空全部剪贴板历史？"
-        alert.informativeText = "此操作无法撤销，置顶记录也会被删除。"
-        alert.addButton(withTitle: "清空")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = L10n.text("alert.clear-history.title")
+        alert.informativeText = L10n.text("alert.clear-history.message")
+        alert.addButton(withTitle: L10n.text("common.clear"))
+        alert.addButton(withTitle: L10n.text("common.cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         monitor.clearAll()
     }
 
     @objc func showAbout() {
         let info = Bundle.main.infoDictionary ?? [:]
-        let version = info["CFBundleShortVersionString"] as? String ?? "开发版本"
+        let version = info["CFBundleShortVersionString"] as? String
+            ?? L10n.text("about.development-version")
         let build = info["CFBundleVersion"] as? String ?? "-"
         let privacy = NSAttributedString(
-            string: "版本 \(version)（Build \(build)）\n剪贴板历史仅保存在这台 Mac，不上传、不分析。"
+            string: L10n.text("about.credits.format", version, build)
         )
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Edge Pasteboard",
             .applicationIcon: NSApp.applicationIconImage ?? NSImage(),
             .applicationVersion: version,
-            .version: "Build \(build)",
+            .version: L10n.text("about.build.format", build),
             .credits: privacy
         ])
         NSApp.activate(ignoringOtherApps: true)

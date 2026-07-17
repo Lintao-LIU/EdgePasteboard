@@ -45,8 +45,8 @@ extension AppDelegate {
             ClipboardItem(
                 id: UUID(),
                 kind: .text,
-                title: "第一张测试卡片",
-                content: "第一张测试卡片",
+                title: L10n.text("qa.first-card"),
+                content: L10n.text("qa.first-card"),
                 sourceApplication: "UI Tests",
                 sourceBundleIdentifier: nil,
                 createdAt: now,
@@ -57,7 +57,7 @@ extension AppDelegate {
             ClipboardItem(
                 id: UUID(),
                 kind: .code,
-                title: "第二张测试卡片",
+                title: L10n.text("qa.second-card"),
                 content: "let selected = true",
                 sourceApplication: "UI Tests",
                 sourceBundleIdentifier: nil,
@@ -90,7 +90,7 @@ extension AppDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Edge Pasteboard 菜单"
+        window.title = L10n.text("qa.menu-window-title")
         window.level = .floating
         window.center()
         qaMenuHostWindow = window

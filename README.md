@@ -1,5 +1,7 @@
 # Edge Pasteboard
 
+[简体中文](README.md) | [English](README.en.md) | [繁體中文（香港）](README.zh-HK.md) | [繁體中文（台灣）](README.zh-TW.md)
+
 一款原生、轻量的 macOS 剪贴板历史工具。它安静地待在菜单栏，需要时按下
 `⇧⌘V`，剪贴板记录就会从屏幕边缘出现。
 
@@ -60,6 +62,8 @@ Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 - 可选自动粘贴；不开启辅助功能权限也可以恢复内容到系统剪贴板
 - 登录时自动启动，也可以随时暂停记录或一键清空历史
 - 从菜单栏主动检查 Gitee Release 更新，确认后自动安装并重新启动
+- 界面支持简体中文、English、繁體中文（香港）和繁體中文（台灣），跟随 macOS
+  系统或应用语言设置；不支持的语言默认回退到简体中文
 - 在 macOS 26 上使用原生 Liquid Glass，较早系统使用系统模糊材质
 
 ![Edge Pasteboard 右侧托盘](Documentation/Images/tray-side.png)
@@ -113,8 +117,8 @@ open dist/EdgePasteboard.app
 维护者可以运行：
 
 ```bash
-MARKETING_VERSION=0.1.4 \
-CURRENT_PROJECT_VERSION=5 \
+MARKETING_VERSION=0.2.0 \
+CURRENT_PROJECT_VERSION=6 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

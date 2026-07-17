@@ -14,7 +14,7 @@ extension AppDelegate {
         let menu = NSMenu()
 
         let show = menuItem(
-            "显示剪贴板",
+            L10n.text("menu.show-clipboard"),
             action: #selector(showClipboard),
             symbol: "rectangle.bottomthird.inset.filled"
         )
@@ -22,7 +22,11 @@ extension AppDelegate {
         show.keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(show)
 
-        let pause = menuItem("暂停记录", action: #selector(togglePause), symbol: "pause.circle")
+        let pause = menuItem(
+            L10n.text("menu.pause-recording"),
+            action: #selector(togglePause),
+            symbol: "pause.circle"
+        )
         menu.addItem(pause)
         pauseItem = pause
 
@@ -38,7 +42,11 @@ extension AppDelegate {
             positionMenu.addItem(item)
             positionItems[position] = item
         }
-        let positionRoot = NSMenuItem(title: "停靠位置", action: nil, keyEquivalent: "")
+        let positionRoot = NSMenuItem(
+            title: L10n.text("menu.dock-position"),
+            action: nil,
+            keyEquivalent: ""
+        )
         positionRoot.image = NSImage(
             systemSymbolName: "rectangle.and.hand.point.up.left",
             accessibilityDescription: nil
@@ -60,7 +68,11 @@ extension AppDelegate {
             retentionMenu.addItem(item)
             historyRetentionItems[retention] = item
         }
-        let retentionRoot = NSMenuItem(title: "保留时间", action: nil, keyEquivalent: "")
+        let retentionRoot = NSMenuItem(
+            title: L10n.text("menu.retention"),
+            action: nil,
+            keyEquivalent: ""
+        )
         retentionRoot.submenu = retentionMenu
         historyMenu.addItem(retentionRoot)
 
@@ -76,18 +88,26 @@ extension AppDelegate {
             displayLimitMenu.addItem(item)
             historyDisplayLimitItems[limit] = item
         }
-        let displayLimitRoot = NSMenuItem(title: "显示条数（置顶除外）", action: nil, keyEquivalent: "")
+        let displayLimitRoot = NSMenuItem(
+            title: L10n.text("menu.display-limit"),
+            action: nil,
+            keyEquivalent: ""
+        )
         displayLimitRoot.submenu = displayLimitMenu
         historyMenu.addItem(displayLimitRoot)
 
-        let historyRoot = NSMenuItem(title: "历史记录", action: nil, keyEquivalent: "")
+        let historyRoot = NSMenuItem(
+            title: L10n.text("menu.history"),
+            action: nil,
+            keyEquivalent: ""
+        )
         historyRoot.image = NSImage(systemSymbolName: "clock.arrow.circlepath", accessibilityDescription: nil)
         historyRoot.submenu = historyMenu
         menu.addItem(historyRoot)
         updateHistoryPreferenceMenus()
 
         let access = menuItem(
-            "剪贴板访问状态",
+            L10n.text("menu.clipboard-access"),
             action: #selector(showPasteboardAccessStatus),
             symbol: "lock.doc"
         )
@@ -95,7 +115,7 @@ extension AppDelegate {
         pasteboardAccessItem = access
 
         let automaticPaste = menuItem(
-            "自动粘贴",
+            L10n.text("menu.automatic-paste"),
             action: #selector(requestAutomaticPaste),
             symbol: "hand.tap"
         )
@@ -103,7 +123,7 @@ extension AppDelegate {
         automaticPasteItem = automaticPaste
 
         let operationSounds = menuItem(
-            "操作音效",
+            L10n.text("menu.operation-sounds"),
             action: #selector(toggleOperationSounds),
             symbol: "speaker.wave.2"
         )
@@ -112,7 +132,7 @@ extension AppDelegate {
         updateOperationSoundsPresentation()
 
         let login = menuItem(
-            "登录时自动启动",
+            L10n.text("menu.launch-at-login"),
             action: #selector(toggleLaunchAtLogin),
             symbol: "power"
         )
@@ -120,13 +140,29 @@ extension AppDelegate {
         loginItem = login
 
         menu.addItem(.separator())
-        menu.addItem(menuItem("使用引导…", action: #selector(showOnboarding), symbol: "questionmark.circle"))
-        menu.addItem(menuItem("清空历史…", action: #selector(clearHistory), symbol: "trash"))
+        menu.addItem(menuItem(
+            L10n.text("menu.onboarding"),
+            action: #selector(showOnboarding),
+            symbol: "questionmark.circle"
+        ))
+        menu.addItem(menuItem(
+            L10n.text("menu.clear-history"),
+            action: #selector(clearHistory),
+            symbol: "trash"
+        ))
         menu.addItem(appUpdater.makeCheckForUpdatesMenuItem())
-        menu.addItem(menuItem("关于 Edge Pasteboard", action: #selector(showAbout), symbol: "info.circle"))
+        menu.addItem(menuItem(
+            L10n.text("menu.about"),
+            action: #selector(showAbout),
+            symbol: "info.circle"
+        ))
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "退出 Edge Pasteboard", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(
+            title: L10n.text("menu.quit"),
+            action: #selector(quit),
+            keyEquivalent: "q"
+        )
         quit.target = self
         menu.addItem(quit)
 
@@ -185,11 +221,11 @@ extension AppDelegate {
     func updateAutomaticPastePresentation(_ canPost: Bool) {
         let isEffective = automaticPasteEnabled && canPost
         if isEffective {
-            automaticPasteItem?.title = "自动粘贴：已启用"
+            automaticPasteItem?.title = L10n.text("menu.automatic-paste.enabled")
         } else if automaticPasteEnabled {
-            automaticPasteItem?.title = "自动粘贴：需要授权…"
+            automaticPasteItem?.title = L10n.text("menu.automatic-paste.needs-authorization")
         } else {
-            automaticPasteItem?.title = "自动粘贴"
+            automaticPasteItem?.title = L10n.text("menu.automatic-paste")
         }
         automaticPasteItem?.state = isEffective ? .on : .off
         automaticPasteItem?.isEnabled = true

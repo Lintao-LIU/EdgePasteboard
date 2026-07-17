@@ -48,7 +48,10 @@ final class SourceApplicationIconProvider {
     }
 
     private func fallbackImage() -> NSImage {
-        NSImage(systemSymbolName: "app", accessibilityDescription: "未知来源应用") ?? NSImage()
+        NSImage(
+            systemSymbolName: "app",
+            accessibilityDescription: L10n.text("accessibility.unknown-source-application")
+        ) ?? NSImage()
     }
 
     private func resolveNextIfNeeded() {
@@ -129,7 +132,10 @@ final class FileIconProvider {
         case "mp3", "m4a", "wav": symbolName = "waveform"
         default: symbolName = "doc"
         }
-        return NSImage(systemSymbolName: symbolName, accessibilityDescription: "文件") ?? NSImage()
+        return NSImage(
+            systemSymbolName: symbolName,
+            accessibilityDescription: L10n.text("clipboard.kind.file")
+        ) ?? NSImage()
     }
 }
 

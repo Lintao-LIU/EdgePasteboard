@@ -3,6 +3,8 @@
 .idea/
 .qa/
 .swiftpm/
+__pycache__/
+*.py[cod]
 dist/
 DerivedData/
 default.profraw

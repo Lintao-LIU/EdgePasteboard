@@ -42,13 +42,16 @@ Losing this key prevents existing installations from accepting future updates.
 
 1. Increase both `MARKETING_VERSION` and the numeric
    `CURRENT_PROJECT_VERSION`; build numbers must never go backwards.
-2. Add `Documentation/RELEASE_NOTES_v<version>.md`, then commit and tag the
-   release source. Do not add the newly generated appcast to this commit.
+2. Add the Simplified Chinese default
+   `Documentation/RELEASE_NOTES_v<version>.md` plus `.en.md`, `.zh-HK.md`, and
+   `.zh-TW.md` variants, then commit and tag the release source. These files can
+   be used directly for the matching Gitee Release descriptions. Do not add the
+   newly generated appcast to this commit.
 3. Build all public assets and the signed feed:
 
 ```bash
-MARKETING_VERSION=0.1.4 \
-CURRENT_PROJECT_VERSION=5 \
+MARKETING_VERSION=0.2.0 \
+CURRENT_PROJECT_VERSION=6 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```
@@ -59,10 +62,19 @@ Scripts/build_dmg.sh
 6. Commit the newly generated `appcast.xml` and push `main`. Publish the feed
    only after the referenced Release asset exists and its URL returns HTTP 200.
 
+The generated item contains four embedded Markdown `description` elements with
+explicit `xml:lang` values: `en`, `zh-Hans`, `zh-HK`, and `zh-TW`. The release
+script parses and updates the XML before the final EdDSA signature, then verifies
+both the signature and the four localized nodes. All four notes files are
+required when `UPDATE_APPCAST=1`.
+
 `appcast.xml` is cryptographically signed. Never edit it by hand; rebuild it
-with the same EdDSA key. `RELEASE_NOTES_FILE`, `APPCAST_OUTPUT_PATH`,
-`SPARKLE_KEY_ACCOUNT`, and `SPARKLE_PRIVATE_KEY_FILE` are available for CI or
-non-default layouts.
+with the same EdDSA key. `RELEASE_NOTES_EN_FILE`,
+`RELEASE_NOTES_ZH_HANS_FILE`, `RELEASE_NOTES_ZH_HK_FILE`,
+`RELEASE_NOTES_ZH_TW_FILE`, `APPCAST_OUTPUT_PATH`, `SPARKLE_KEY_ACCOUNT`, and
+`SPARKLE_PRIVATE_KEY_FILE` are available for CI or non-default layouts. The
+legacy `RELEASE_NOTES_FILE` override remains an alias for the Simplified Chinese
+source.
 
 ## Trust boundaries
 

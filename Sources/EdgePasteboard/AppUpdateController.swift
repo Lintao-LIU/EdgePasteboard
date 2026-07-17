@@ -15,7 +15,11 @@ final class AppUpdateController {
     #endif
 
     func makeCheckForUpdatesMenuItem() -> NSMenuItem {
-        let menuItem = NSMenuItem(title: "检查更新…", action: nil, keyEquivalent: "")
+        let menuItem = NSMenuItem(
+            title: L10n.text("menu.check-for-updates"),
+            action: nil,
+            keyEquivalent: ""
+        )
         menuItem.image = NSImage(
             systemSymbolName: "arrow.triangle.2.circlepath",
             accessibilityDescription: nil

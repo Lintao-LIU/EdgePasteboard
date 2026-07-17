@@ -8,17 +8,17 @@ enum PasteboardAccessState: Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .available: "剪贴板访问：已允许"
-        case .needsUserAction: "剪贴板访问：需要允许"
-        case .denied: "剪贴板访问：已拒绝"
+        case .available: L10n.text("permission.clipboard.available.title")
+        case .needsUserAction: L10n.text("permission.clipboard.needs-action.title")
+        case .denied: L10n.text("permission.clipboard.denied.title")
         }
     }
 
     var detail: String {
         switch self {
-        case .available: "复制的内容会仅保存在这台 Mac。"
-        case .needsUserAction: "允许后才能自动生成剪贴板历史。"
-        case .denied: "请在系统设置中允许剪贴板访问。"
+        case .available: L10n.text("permission.clipboard.available.detail")
+        case .needsUserAction: L10n.text("permission.clipboard.needs-action.detail")
+        case .denied: L10n.text("permission.clipboard.denied.detail")
         }
     }
 }
@@ -344,7 +344,7 @@ final class ClipboardMonitor: NSObject {
     private func makeSnapshot(from pasteboard: NSPasteboard) -> ClipboardSnapshot? {
         let source = NSWorkspace.shared.frontmostApplication
         let context = ClipboardCaptureContext(
-            sourceName: source?.localizedName ?? "未知应用",
+            sourceName: source?.localizedName ?? "",
             sourceBundleIdentifier: source?.bundleIdentifier,
             createdAt: Date()
         )
@@ -410,7 +410,7 @@ final class ClipboardMonitor: NSObject {
                 )
             }
             let item = ClipboardItem(
-                id: UUID(), kind: .image, title: "图片", content: "图片",
+                id: UUID(), kind: .image, title: "", content: "",
                 sourceApplication: context.sourceName,
                 sourceBundleIdentifier: context.sourceBundleIdentifier,
                 createdAt: context.createdAt,

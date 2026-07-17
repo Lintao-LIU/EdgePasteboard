@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "EdgePasteboard",
+    defaultLocalization: "zh-Hans",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "EdgePasteboard", targets: ["EdgePasteboard"])
@@ -21,6 +22,9 @@ let package = Package(
                 .product(name: "Sparkle", package: "Sparkle")
             ],
             path: "Sources/EdgePasteboard",
+            resources: [
+                .process("Localization")
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .unsafeFlags(["-strict-concurrency=complete", "-warn-concurrency"])

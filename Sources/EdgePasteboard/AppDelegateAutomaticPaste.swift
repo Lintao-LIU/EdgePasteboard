@@ -31,14 +31,16 @@ extension AppDelegate {
     }
 
     func updateOperationSoundsPresentation() {
-        operationSoundsItem?.title = operationSoundsEnabled ? "操作音效：已启用" : "操作音效"
+        operationSoundsItem?.title = operationSoundsEnabled
+            ? L10n.text("menu.operation-sounds.enabled")
+            : L10n.text("menu.operation-sounds")
         operationSoundsItem?.state = operationSoundsEnabled ? .on : .off
     }
 
     func pasteIntoPreviousApplicationIfAuthorized(_ target: NSRunningApplication?) {
         guard automaticPasteEnabled else {
             writeDiagnostic("automatic-paste-aborted=preference-disabled")
-            statusHUD.show("已复制；可在菜单中启用自动粘贴")
+            statusHUD.show(L10n.text("hud.copied.enable-automatic-paste"))
             return
         }
         var canPost = postEventAccessGranted()
@@ -49,12 +51,12 @@ extension AppDelegate {
         updateAutomaticPastePresentation(canPost)
         guard canPost else {
             writeDiagnostic("automatic-paste-aborted=post-event-not-authorized")
-            statusHUD.show("已复制；请从菜单打开自动粘贴权限设置")
+            statusHUD.show(L10n.text("hud.copied.authorize-automatic-paste"))
             return
         }
         guard let target, !target.isTerminated else {
             writeDiagnostic("automatic-paste-aborted=target-unavailable")
-            statusHUD.show("已复制，请按 ⌘V")
+            statusHUD.show(L10n.text("hud.copied.press-paste"))
             return
         }
         writeDiagnostic(
@@ -68,7 +70,7 @@ extension AppDelegate {
         attemptsRemaining: Int
     ) {
         guard !target.isTerminated else {
-            statusHUD.show("已复制，请按 ⌘V")
+            statusHUD.show(L10n.text("hud.copied.press-paste"))
             return
         }
 
@@ -81,7 +83,7 @@ extension AppDelegate {
 
         guard attemptsRemaining > 0 else {
             writeDiagnostic("automatic-paste-aborted=target-not-active")
-            statusHUD.show("已复制，请按 ⌘V")
+            statusHUD.show(L10n.text("hud.copied.press-paste"))
             return
         }
         target.activate(options: [])
@@ -96,14 +98,14 @@ extension AppDelegate {
         guard target.isActive,
               NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else {
             writeDiagnostic("automatic-paste-aborted=focus-changed-before-post")
-            statusHUD.show("已复制，请按 ⌘V")
+            statusHUD.show(L10n.text("hud.copied.press-paste"))
             return
         }
         guard let source = CGEventSource(stateID: .hidSystemState),
               let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: false) else {
             writeDiagnostic("automatic-paste-aborted=event-creation-failed")
-            statusHUD.show("已复制，请按 ⌘V")
+            statusHUD.show(L10n.text("hud.copied.press-paste"))
             return
         }
         keyDown.flags = .maskCommand
@@ -134,7 +136,7 @@ extension AppDelegate {
             guard let self else { return }
             setAutomaticPasteEnabled(true)
             if !requestAutomaticPasteAccess() {
-                statusHUD.show("请打开系统设置并允许 Edge Pasteboard")
+                statusHUD.show(L10n.text("hud.open-settings-allow-app"))
                 openAutomaticPasteSettings()
             }
         }

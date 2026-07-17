@@ -1,11 +1,22 @@
 # Changelog
 
+[简体中文](CHANGELOG.md) | [English](CHANGELOG.en.md) | [繁體中文（香港）](CHANGELOG.zh-HK.md) | [繁體中文（台灣）](CHANGELOG.zh-TW.md)
+
 这里记录 Edge Pasteboard 每个公开版本中值得用户注意的变化。版本号遵循
 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
 ## [Unreleased]
 
-暂无。
+### 新增
+
+- 软件界面全面支持简体中文、English、繁體中文（香港）和繁體中文（台灣），跟随 macOS 系统或应用语言设置，不支持的语言默认回退到简体中文。
+- README 与更新日志提供对应的四种语言版本，并可在文档顶部切换。
+
+### 调整
+
+- 菜单、首次使用引导、剪贴板面板、提示和错误信息均使用当前应用语言。
+- “检查更新…”及相关提示完成本地化；更新仍需手动触发，不启用后台检查或静默安装。
+- 修正英文停靠位置下拉框的文字截断，并让 320 pt 侧边工具栏在四种语言下都不会重叠。
 
 ## [0.1.4] - 2026-07-17
 
