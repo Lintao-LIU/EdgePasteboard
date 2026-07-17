@@ -3,6 +3,21 @@ import XCTest
 @testable import EdgePasteboard
 
 final class ClipboardModelTests: XCTestCase {
+    func testAutomaticPasteAuthorizationAcceptsEitherSystemPermission() {
+        XCTAssertTrue(AutomaticPasteAuthorization.isGranted(
+            postEventAccess: { true },
+            accessibilityAccess: { false }
+        ))
+        XCTAssertTrue(AutomaticPasteAuthorization.isGranted(
+            postEventAccess: { false },
+            accessibilityAccess: { true }
+        ))
+        XCTAssertFalse(AutomaticPasteAuthorization.isGranted(
+            postEventAccess: { false },
+            accessibilityAccess: { false }
+        ))
+    }
+
     func testClipboardKindsHaveStablePresentationMetadata() {
         XCTAssertEqual(ClipboardKind.allCases.map(\.rawValue), [
             "text", "code", "link", "image", "file"

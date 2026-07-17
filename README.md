@@ -3,7 +3,7 @@
 一款原生、轻量的 macOS 剪贴板历史工具。它安静地待在菜单栏，需要时按下
 `⇧⌘V`，剪贴板记录就会从屏幕边缘出现。
 
-![Edge Pasteboard 底部托盘](qa/macos26-final/01-bottom-text-cards.png)
+![Edge Pasteboard 底部托盘](Documentation/Images/tray-bottom.png)
 
 ## 下载
 
@@ -46,7 +46,7 @@ shasum -a 256 -c EdgePasteboard-0.1.0-macOS.dmg.sha256
 - 登录时自动启动，也可以随时暂停记录或一键清空历史
 - 在 macOS 26 上使用原生 Liquid Glass，较早系统使用系统模糊材质
 
-![Edge Pasteboard 右侧托盘](qa/macos26-final/05-right-compact-layout.png)
+![Edge Pasteboard 右侧托盘](Documentation/Images/tray-side.png)
 
 ## 快捷键
 
@@ -88,8 +88,9 @@ swift test
 open dist/EdgePasteboard.app
 ```
 
-应用使用 Swift 和 AppKit 编写，不依赖第三方运行时。完整的 macOS 26 构建与界面
-验证结果见 [QA-RESULTS.md](qa/macos26-final/QA-RESULTS.md)。
+应用使用 Swift 和 AppKit 编写，不依赖第三方运行时。发布前执行的构建、测试和
+安装包检查见 [VERIFICATION.md](Documentation/VERIFICATION.md)，模块划分见
+[ARCHITECTURE.md](Documentation/ARCHITECTURE.md)。
 
 ## 打包 Release
 
@@ -114,4 +115,10 @@ NOTARYTOOL_PROFILE=EdgePasteboard-Notary Scripts/build_dmg.sh
 这个项目会优先把基础体验做稳，再考虑增加功能。遇到问题、有改进建议，或者希望
 一起完善它，都可以在 [Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues)
 里直接说；复现步骤、macOS 版本和截图通常最有帮助。Pull Request 也欢迎，提交前
-请先跑一次 `swift test`。
+请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 并跑一次 `swift test`。安全问题请按
+[SECURITY.md](SECURITY.md) 中的方式私下报告。
+
+## 开源协议
+
+Edge Pasteboard 使用 [MIT License](LICENSE)。你可以使用、修改和分发代码，包括
+用于商业项目，但需要保留原版权与协议声明。
