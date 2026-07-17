@@ -21,18 +21,18 @@ Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是�
 下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.2-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.1.3-macOS.dmg.sha256
 ```
 
 当前公开测试包使用 ad-hoc 签名。由于每次构建后的代码身份都会变化，macOS 可能在
 升级后要求重新授予剪贴板或辅助功能权限。这是测试包签名方式的限制；使用同一张
 Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 
-## v0.1.2 有什么变化
+## v0.1.3 有什么变化
 
-- 单击卡片只切换选中项，不再误关托盘或直接粘贴
-- 双击卡片或按 `Return` 才执行粘贴，降低浏览历史时的误操作风险
-- 修复 Liquid Glass 卡片内点击被误判为外部点击的问题
+- 托盘改为正常激活并明确接收鼠标的浮层，卡片点击不再穿透到桌面或其他应用
+- 单击卡片稳定切换选中项，不会关闭托盘
+- 面板内部焦点变化不再被误判为外部操作
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -109,8 +109,8 @@ open dist/EdgePasteboard.app
 维护者可以运行：
 
 ```bash
-MARKETING_VERSION=0.1.2 \
-CURRENT_PROJECT_VERSION=3 \
+MARKETING_VERSION=0.1.3 \
+CURRENT_PROJECT_VERSION=4 \
 Scripts/build_dmg.sh
 ```
 
