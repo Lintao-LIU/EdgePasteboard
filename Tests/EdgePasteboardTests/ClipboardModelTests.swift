@@ -289,6 +289,22 @@ final class ClipboardModelTests: XCTestCase {
     }
 
     @MainActor
+    func testDoubleClickDoesNotDelayCardSelection() throws {
+        let controller = ClipboardTrayViewController()
+        _ = controller.view
+        let collectionView = try XCTUnwrap(
+            descendants(of: controller.view).compactMap { $0 as? NSCollectionView }.first
+        )
+        let doubleClick = try XCTUnwrap(
+            collectionView.gestureRecognizers
+                .compactMap { $0 as? NSClickGestureRecognizer }
+                .first { $0.numberOfClicksRequired == 2 }
+        )
+
+        XCTAssertFalse(doubleClick.delaysPrimaryMouseButtonEvents)
+    }
+
+    @MainActor
     func testImageRestoreLoadsPayloadAndCompletes() async {
         let pasteboard = NSPasteboard(
             name: NSPasteboard.Name("EdgePasteboardTests.\(UUID().uuidString)")

@@ -170,6 +170,7 @@ final class ClipboardTrayViewController: NSViewController,
         )
         let doubleClick = NSClickGestureRecognizer(target: self, action: #selector(doubleClicked))
         doubleClick.numberOfClicksRequired = 2
+        doubleClick.delaysPrimaryMouseButtonEvents = false
         collectionView.addGestureRecognizer(doubleClick)
 
         scrollView.documentView = collectionView
