@@ -1,54 +1,121 @@
-<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>EdgePasteboard</title>
         <item>
-            <title>0.1.4</title>
-            <pubDate>Fri, 17 Jul 2026 22:17:12 +0800</pubDate>
-            <link>https://gitee.com/beyondego/EdgePasteboard/releases/tag/v0.1.4</link>
-            <sparkle:version>5</sparkle:version>
-            <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
+            <title>0.2.0</title>
+            <pubDate>Sat, 18 Jul 2026 00:53:33 +0800</pubDate>
+            <link>https://gitee.com/beyondego/EdgePasteboard/releases/tag/v0.2.0</link>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Edge Pasteboard v0.1.4
+            <description sparkle:format="markdown" xml:lang="en"># Edge Pasteboard v0.2.0
 
-这个版本加入了应用内更新。以后不必每次回到 Release 页面下载、挂载 DMG、再手动
-覆盖应用；需要时从菜单栏检查一次，确认后即可完成下载、安装和重启。
+[简体中文](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.md) | [English](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.en.md) | [繁體中文（香港）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-HK.md) | [繁體中文（台灣）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-TW.md)
+
+This release makes the entire Edge Pasteboard interface available in the
+language you are comfortable using. Menus, first-run guidance, the clipboard
+panel, search and filters, time and count labels, permission prompts, and error
+messages are now localized.
+
+## What's new
+
+- Added complete interface support for Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan).
+- Follows the macOS system or per-app language setting and falls back to Simplified Chinese for unsupported languages.
+- Added the same four languages to the README and changelog, with language navigation at the top of each document.
+- Localized Check for Updates... and its related messages while keeping all Gitee access user-initiated.
+- Continues to verify updates with EdDSA and install them through Sparkle, with background checks and silent updates disabled.
+
+## Download
+
+For a first-time installation, download these assets from this Release:
+
+- `EdgePasteboard-0.2.0-macOS.dmg`
+- `EdgePasteboard-0.2.0-macOS.dmg.sha256`
+
+Place both files in the same directory and verify the installer in Terminal:
+
+```bash
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
+```
+
+`EdgePasteboard-0.2.0-macOS.zip` is used by the in-app updater. You do not need
+to download or extract it for a normal installation.
+
+## Install or upgrade
+
+For a first-time installation, open the DMG and drag the app into Applications.
+If v0.1.4 is already installed, choose Check for Updates... from the menu bar.
+After confirmation, Sparkle downloads, replaces, and relaunches the app while
+preserving clipboard history and settings.
+
+v0.1.3 and earlier do not include the in-app updater. Download the DMG from this
+Release and replace the old app manually.
+
+The current public test build is not signed with an Apple Developer ID or
+notarized. If macOS blocks it on first launch, right-click the app and choose
+Open. If it is still blocked, open System Settings &gt; Privacy &amp; Security and
+choose Open Anyway.
+
+The test build uses ad-hoc code signing, so macOS may ask you to grant clipboard
+or Accessibility permission again after an update. If Automatic Paste is not
+available, remove the old entry under System Settings &gt; Privacy &amp; Security &gt;
+Accessibility, add `/Applications/EdgePasteboard.app` again, and enable it.
+
+## System requirements
+
+- macOS 14 or later
+- Native Liquid Glass requires macOS 26; earlier releases use system blur materials
+
+Report problems and suggestions in
+[Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues).
+</description><description sparkle:format="markdown" xml:lang="zh-Hans"># Edge Pasteboard v0.2.0
+
+[简体中文](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.md) | [English](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.en.md) | [繁體中文（香港）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-HK.md) | [繁體中文（台灣）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-TW.md)
+
+这个版本让 Edge Pasteboard 的整个界面都能使用你熟悉的语言。菜单、首次使用引导、
+剪贴板面板、搜索筛选、时间和数量说明、权限提示以及错误信息，都已纳入本地化。
 
 ## 本次更新
 
-- 菜单栏新增“检查更新…”，只有主动点击时才会访问 Gitee 更新源。
-- 使用 Sparkle 2 下载、安装并重新启动应用，历史记录和设置不会因覆盖更新而删除。
-- 更新清单和 ZIP 更新包均使用 EdDSA 签名，并在解压前完成校验。
-- 默认关闭后台自动检查和静默自动安装，不在用户不知情时发起更新请求。
-- Release Assets 新增 OTA ZIP 及其 SHA-256 校验文件；DMG 仍是首次安装的推荐方式。
+- 新增简体中文、English、繁體中文（香港）和繁體中文（台灣）四种完整界面语言。
+- 跟随 macOS 的系统语言或单独应用语言设置；不支持的语言默认回退到简体中文。
+- README 与更新日志也提供四种语言版本，可从文档顶部直接切换。
+- “检查更新…”及相关提示已完成本地化，仍然只在用户主动操作时访问 Gitee。
+- 更新包继续使用 EdDSA 验签并由 Sparkle 安装，不启用后台检查或静默更新。
 
 ## 下载
 
 首次安装请在本 Release 的 Assets 中下载：
 
-- `EdgePasteboard-0.1.4-macOS.dmg`
-- `EdgePasteboard-0.1.4-macOS.dmg.sha256`
+- `EdgePasteboard-0.2.0-macOS.dmg`
+- `EdgePasteboard-0.2.0-macOS.dmg.sha256`
 
-两个文件放在同一目录后，可验证安装包完整性：
+两个文件放在同一目录后，可以验证安装包是否完整：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.4-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
 ```
 
-`EdgePasteboard-0.1.4-macOS.zip` 由应用内更新功能使用，普通安装无需手动下载或解压。
+`EdgePasteboard-0.2.0-macOS.zip` 是应用内更新使用的文件，普通安装不需要手动下载
+或解压。
 
 ## 安装与升级
 
-首次安装时打开 DMG，将应用拖入“应用程序”。已经安装支持应用内更新的版本后，
-可以从菜单栏选择“检查更新…”，确认两次后应用会完成替换并重新启动。
+首次安装时打开 DMG，将应用拖入“应用程序”。如果已经安装 v0.1.4，可以从菜单栏
+选择“检查更新…”，确认后由 Sparkle 完成下载、替换和重新启动，历史记录与设置会
+保持不变。
+
+v0.1.3 及更早版本还没有应用内更新功能，需要从本 Release 手动下载 DMG 并覆盖
+旧版本。
 
 当前提供的是未经 Apple Developer ID 签名和公证的公开测试包。首次打开时请右键
-应用并选择“打开”；如果仍被拦截，可前往“系统设置 -> 隐私与安全性”选择
+应用并选择“打开”；如果仍被拦截，可前往“系统设置 -&gt; 隐私与安全性”选择
 “仍要打开”。
 
 测试包使用 ad-hoc 签名，更新后 macOS 仍可能要求重新授予剪贴板或辅助功能权限。
-自动粘贴不可用时，请在“系统设置 -> 隐私与安全性 -> 辅助功能”中删除旧记录，
+自动粘贴不可用时，请在“系统设置 -&gt; 隐私与安全性 -&gt; 辅助功能”中删除旧记录，
 再重新添加 `/Applications/EdgePasteboard.app` 并打开开关。
 
 ## 系统要求
@@ -58,11 +125,118 @@ shasum -a 256 -c EdgePasteboard-0.1.4-macOS.dmg.sha256
 
 问题和建议可以直接提交到
 [Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues)。
-]]></description>
-            <enclosure url="https://gitee.com/beyondego/EdgePasteboard/releases/download/v0.1.4/EdgePasteboard-0.1.4-macOS.zip" length="2624974" type="application/octet-stream" sparkle:edSignature="UG47ctUnhoB852gDeZ9sVn0ID064h494WxR/cbDjvBpo3ffD+LE5JUyQFQm1qLPwBuLPyKAL9yQKRXQLVT0BCA=="></enclosure>
+</description><description sparkle:format="markdown" xml:lang="zh-HK"># Edge Pasteboard v0.2.0
+
+[简体中文](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.md) | [English](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.en.md) | [繁體中文（香港）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-HK.md) | [繁體中文（台灣）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-TW.md)
+
+這個版本讓 Edge Pasteboard 的整個介面都可以使用你熟悉的語言。選單、首次使用
+指南、剪貼簿面板、搜尋篩選、時間及數量說明、權限提示和錯誤訊息都已完成本地化。
+
+## 今次更新
+
+- 新增簡體中文、English、繁體中文（香港）和繁體中文（台灣）四種完整介面語言。
+- 跟隨 macOS 的系統語言或個別應用程式語言設定；不支援的語言會預設改用簡體中文。
+- README 及更新記錄亦提供四種語言版本，可從文件頂部直接切換。
+- 「檢查更新…」及相關提示已完成本地化，仍然只會在使用者主動操作時連線至 Gitee。
+- 更新檔案繼續使用 EdDSA 驗證並由 Sparkle 安裝，不會在背景檢查或靜默更新。
+
+## 下載
+
+首次安裝請在本 Release 的 Assets 下載：
+
+- `EdgePasteboard-0.2.0-macOS.dmg`
+- `EdgePasteboard-0.2.0-macOS.dmg.sha256`
+
+將兩個檔案放在同一資料夾後，可以在「終端機」驗證安裝檔是否完整：
+
+```bash
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
+```
+
+`EdgePasteboard-0.2.0-macOS.zip` 供應用程式內更新使用，普通安裝無須手動下載或解壓。
+
+## 安裝與升級
+
+首次安裝時開啟 DMG，將應用程式拖入「應用程式」資料夾。如果已安裝 v0.1.4，
+可以從選單列選擇「檢查更新…」。確認後，Sparkle 會完成下載、替換及重新啟動，
+剪貼簿記錄和設定會保持不變。
+
+v0.1.3 及更早版本尚未加入應用程式內更新功能，需要從本 Release 手動下載 DMG
+並覆蓋舊版本。
+
+現時提供的是未經 Apple Developer ID 簽署及公證的公開測試版本。第一次開啟時請
+在應用程式上按右鍵並選擇「開啟」；如果仍然被阻擋，請到「系統設定 &gt; 私隱與保安」
+選擇仍要開啟。
+
+測試版本使用 ad-hoc 簽署，更新後 macOS 仍可能要求重新授予剪貼簿或輔助使用權限。
+如果無法使用自動貼上，請在「系統設定 &gt; 私隱與保安 &gt; 輔助使用」刪除舊記錄，
+再重新加入 `/Applications/EdgePasteboard.app` 並開啟權限。
+
+## 系統要求
+
+- macOS 14 或以上版本
+- 原生 Liquid Glass 需要 macOS 26；較早系統會自動使用系統模糊材質
+
+問題和建議可以直接提交到
+[Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues)。
+</description><description sparkle:format="markdown" xml:lang="zh-TW"># Edge Pasteboard v0.2.0
+
+[简体中文](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.md) | [English](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.en.md) | [繁體中文（香港）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-HK.md) | [繁體中文（台灣）](https://gitee.com/beyondego/EdgePasteboard/blob/main/Documentation/RELEASE_NOTES_v0.2.0.zh-TW.md)
+
+這個版本讓 Edge Pasteboard 的整個介面都能使用你熟悉的語言。選單、首次使用指南、
+剪貼簿面板、搜尋篩選、時間與數量說明、權限提示和錯誤訊息都已完成本地化。
+
+## 本次更新
+
+- 新增簡體中文、English、繁體中文（香港）和繁體中文（台灣）四種完整介面語言。
+- 跟隨 macOS 的系統語言或個別 App 語言設定；不支援的語言會預設改用簡體中文。
+- README 與更新記錄也提供四種語言版本，可從文件頂端直接切換。
+- 「檢查更新…」及相關提示已完成本地化，仍然只會在使用者主動操作時連線到 Gitee。
+- 更新檔繼續使用 EdDSA 驗證並由 Sparkle 安裝，不會在背景檢查或靜默更新。
+
+## 下載
+
+首次安裝請在本 Release 的 Assets 下載：
+
+- `EdgePasteboard-0.2.0-macOS.dmg`
+- `EdgePasteboard-0.2.0-macOS.dmg.sha256`
+
+將兩個檔案放在同一個資料夾後，可以在「終端機」驗證安裝檔是否完整：
+
+```bash
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
+```
+
+`EdgePasteboard-0.2.0-macOS.zip` 供 App 內更新使用，一般安裝不需要手動下載或解壓縮。
+
+## 安裝與升級
+
+首次安裝時打開 DMG，將 App 拖入「應用程式」資料夾。如果已安裝 v0.1.4，可以從
+選單列選擇「檢查更新…」。確認後，Sparkle 會完成下載、取代及重新啟動，剪貼簿
+歷史記錄與設定會保持不變。
+
+v0.1.3 及更早版本尚未加入 App 內更新功能，需要從本 Release 手動下載 DMG 並
+覆蓋舊版本。
+
+目前提供的是未經 Apple Developer ID 簽署及公證的公開測試版。第一次打開時請在
+App 上按右鍵並選擇「打開」；如果仍然被阻擋，請到「系統設定 &gt; 隱私權與安全性」
+選擇仍要打開。
+
+測試版使用 ad-hoc 簽署，更新後 macOS 仍可能要求重新授予剪貼簿或輔助使用權限。
+如果無法使用自動貼上，請在「系統設定 &gt; 隱私權與安全性 &gt; 輔助使用」刪除舊記錄，
+再重新加入 `/Applications/EdgePasteboard.app` 並開啟權限。
+
+## 系統需求
+
+- macOS 14 或以上版本
+- 原生 Liquid Glass 需要 macOS 26；較早系統會自動使用系統模糊材質
+
+問題和建議可以直接提交到
+[Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues)。
+</description><enclosure url="https://gitee.com/beyondego/EdgePasteboard/releases/download/v0.2.0/EdgePasteboard-0.2.0-macOS.zip" length="2654483" type="application/octet-stream" sparkle:edSignature="CxPO0++rXwtp4WGrXJTjHXUTnnTrkmLymSWdN8mS5UtKPf7h4hvyVe0XrQgzXhNq1O4fBwDcEdrTh+5U6V3ICg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: sXDXOANNbg8JgOwEVoDKXa5r5aqQsPSPZ9FqDP/hu8Gkvur56WAOi9zp8Ivi0FhjW1hIkyU9qbdLg76p0kGHBQ==
-length: 3375
+edSignature: JaBH1RSHHVZhQdy+SAQ+gCaeoj4EunMWuv/R5iwZ1ILMZQJvB4UnBIlO7DLIIZdUHbkF/mK15TqAuxixe2CQDQ==
+length: 13049
 -->
