@@ -22,7 +22,13 @@ extension AppDelegate {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(350))
                 guard let self else { return }
-                ensurePanelController().show(previousApplication: lastExternalApplication)
+                let controller = ensurePanelController()
+                if environment["EDGE_PASTEBOARD_UI_TEST_CARD_INTERACTION"] == "1" {
+                    monitor.stop()
+                    latestItems = makeUITestClipboardItems()
+                    controller.update(items: latestItems)
+                }
+                controller.show(previousApplication: lastExternalApplication)
             }
             return
         }
@@ -31,6 +37,36 @@ extension AppDelegate {
             try? await Task.sleep(for: .milliseconds(250))
             self?.onboarding().show()
         }
+    }
+
+    private func makeUITestClipboardItems() -> [ClipboardItem] {
+        let now = Date()
+        return [
+            ClipboardItem(
+                id: UUID(),
+                kind: .text,
+                title: "第一张测试卡片",
+                content: "第一张测试卡片",
+                sourceApplication: "UI Tests",
+                sourceBundleIdentifier: nil,
+                createdAt: now,
+                imagePNGData: nil,
+                filePath: nil,
+                isPinned: false
+            ),
+            ClipboardItem(
+                id: UUID(),
+                kind: .code,
+                title: "第二张测试卡片",
+                content: "let selected = true",
+                sourceApplication: "UI Tests",
+                sourceBundleIdentifier: nil,
+                createdAt: now.addingTimeInterval(-1),
+                imagePNGData: nil,
+                filePath: nil,
+                isPinned: false
+            )
+        ]
     }
 
     /// Keeps visual QA deterministic without changing the user's system appearance.

@@ -342,6 +342,8 @@ final class ClipboardCardItem: NSCollectionViewItem {
 
     func configure(with item: ClipboardItem, shortcut: Int) {
         representedItemID = item.id
+        view.setAccessibilityElement(true)
+        view.setAccessibilityIdentifier("clipboard-card-\(shortcut)")
         let usesImagePreview = item.kind == .image || item.isPreviewableImageFile
         if currentKind != item.kind || currentUsesImagePreview != usesImagePreview {
             bodyView?.prepareForReuse()
@@ -396,6 +398,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
         currentKind = nil
         currentUsesImagePreview = false
         representedItemID = nil
+        view.setAccessibilityIdentifier(nil)
         sourceIconView.image = nil
         sourceIconView.toolTip = nil
         timeLabel.stringValue = ""
@@ -455,6 +458,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
 
     private func updateSelectionAppearance() {
         guard isViewLoaded else { return }
+        view.setAccessibilitySelected(isSelected)
         if #available(macOS 26.0, *), let glassView = view as? NSGlassEffectView {
             contentRoot.layer?.backgroundColor = NSColor.clear.cgColor
             glassView.tintColor = isSelected

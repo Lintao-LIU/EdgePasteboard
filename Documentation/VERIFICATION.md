@@ -27,7 +27,8 @@ Scripts/build_dmg.sh
 ```
 
 当前测试覆盖内容分类、历史迁移与损坏恢复、图片配额与清理、文件预览、托盘选择、
-授权界面刷新，以及 PostEvent/Accessibility 任一系统授权可启用自动粘贴的回归场景。
+真实鼠标单击切换卡片且保持面板可见、授权界面刷新，以及 PostEvent/Accessibility
+任一系统授权可启用自动粘贴的回归场景。
 
 ## DMG 检查
 

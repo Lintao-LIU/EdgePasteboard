@@ -5,6 +5,8 @@ import Foundation
 final class ClipboardCollectionView: NSCollectionView {
     var onDoubleClickItem: ((IndexPath) -> Void)?
 
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     override func mouseDown(with event: NSEvent) {
         let location = convert(event.locationInWindow, from: nil)
         let clickedIndexPath = indexPathForItem(at: location)

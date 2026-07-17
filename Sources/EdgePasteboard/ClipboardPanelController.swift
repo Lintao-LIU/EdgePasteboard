@@ -33,7 +33,7 @@ final class ClipboardPanelController {
 
         panel = ClipboardPanel(
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 184),
-            styleMask: [.borderless, .nonactivatingPanel],
+            styleMask: ClipboardPanel.interactiveStyleMask,
             backing: .buffered,
             defer: false
         )
@@ -43,6 +43,10 @@ final class ClipboardPanelController {
         panel.level = .popUpMenu
         panel.hidesOnDeactivate = false
         panel.isMovable = false
+        panel.ignoresMouseEvents = false
+        panel.acceptsMouseMovedEvents = true
+        panel.becomesKeyOnlyIfNeeded = false
+        panel.setAccessibilityIdentifier("clipboard-panel")
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.animationBehavior = .utilityWindow
 
@@ -52,15 +56,10 @@ final class ClipboardPanelController {
         viewController.setPosition(position)
 
         panel.onResignKey = { [weak self] in
-            let clickedInsidePanel = self?.currentMouseEventIsInsidePanel() ?? false
             Task { @MainActor [weak self] in
                 await Task.yield()
-                guard let self, panel.isVisible else { return }
-                if clickedInsidePanel {
-                    panel.makeKey()
-                } else {
-                    dismissForOutsideClick()
-                }
+                guard let self, panel.isVisible, !NSApp.isActive else { return }
+                dismissForOutsideClick()
             }
         }
 
@@ -104,10 +103,10 @@ final class ClipboardPanelController {
         }
         positionPanel()
         viewController.restoreImageResourcesIfNeeded()
-        panel.alphaValue = 0
-        panel.orderFrontRegardless()
         viewController.resetForPresentation()
-        panel.makeKey()
+        panel.alphaValue = 0
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
         viewController.focusCards()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.08
@@ -277,17 +276,6 @@ final class ClipboardPanelController {
                 dismissForOutsideClick()
             }
         }
-    }
-
-    private func currentMouseEventIsInsidePanel() -> Bool {
-        guard let event = NSApp.currentEvent else { return false }
-        let mouseDownEvents: Set<NSEvent.EventType> = [
-            .leftMouseDown,
-            .rightMouseDown,
-            .otherMouseDown
-        ]
-        guard mouseDownEvents.contains(event.type) else { return false }
-        return isMouseEventInsidePanel(event)
     }
 
     private func isMouseEventInsidePanel(_ event: NSEvent) -> Bool {

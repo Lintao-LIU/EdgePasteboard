@@ -20,6 +20,8 @@ enum EdgePosition: String, CaseIterable {
 
 @MainActor
 final class ClipboardPanel: NSPanel {
+    static let interactiveStyleMask: NSWindow.StyleMask = [.borderless]
+
     var onResignKey: (() -> Void)?
 
     override var canBecomeKey: Bool { true }

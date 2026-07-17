@@ -353,6 +353,7 @@ final class ClipboardModelTests: XCTestCase {
         let collectionView = try XCTUnwrap(
             descendants(of: controller.view).compactMap { $0 as? ClipboardCollectionView }.first
         )
+        XCTAssertTrue(collectionView.acceptsFirstMouse(for: nil))
 
         let secondItem = IndexPath(item: 1, section: 0)
         collectionView.handleClick(at: secondItem, clickCount: 1)
@@ -387,6 +388,12 @@ final class ClipboardModelTests: XCTestCase {
             panel: panel,
             screenLocation: NSPoint(x: 40, y: 40)
         ))
+    }
+
+    @MainActor
+    func testClipboardPanelUsesActivatingWindowStyle() {
+        XCTAssertTrue(ClipboardPanel.interactiveStyleMask.contains(.borderless))
+        XCTAssertFalse(ClipboardPanel.interactiveStyleMask.contains(.nonactivatingPanel))
     }
 
     @MainActor
