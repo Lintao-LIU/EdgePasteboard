@@ -342,19 +342,51 @@ final class ClipboardModelTests: XCTestCase {
     }
 
     @MainActor
-    func testDoubleClickDoesNotDelayCardSelection() throws {
+    func testCardSingleClickSelectsAndDoubleClickActivatesClickedItem() throws {
         let controller = ClipboardTrayViewController()
         _ = controller.view
+        let items = makeTrayItems()
+        var activatedItem: ClipboardItem?
+        controller.onActivateItem = { item, _ in activatedItem = item }
+        controller.update(items: items)
+
         let collectionView = try XCTUnwrap(
-            descendants(of: controller.view).compactMap { $0 as? NSCollectionView }.first
-        )
-        let doubleClick = try XCTUnwrap(
-            collectionView.gestureRecognizers
-                .compactMap { $0 as? NSClickGestureRecognizer }
-                .first { $0.numberOfClicksRequired == 2 }
+            descendants(of: controller.view).compactMap { $0 as? ClipboardCollectionView }.first
         )
 
-        XCTAssertFalse(doubleClick.delaysPrimaryMouseButtonEvents)
+        let secondItem = IndexPath(item: 1, section: 0)
+        collectionView.handleClick(at: secondItem, clickCount: 1)
+        XCTAssertNil(activatedItem)
+
+        collectionView.handleClick(at: secondItem, clickCount: 2)
+        XCTAssertEqual(activatedItem?.id, items[1].id)
+    }
+
+    @MainActor
+    func testPanelRecognizesInsideClickFromAuxiliaryEventWindow() {
+        let panel = NSPanel(
+            contentRect: NSRect(x: 100, y: 100, width: 400, height: 180),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        let auxiliaryWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 20, height: 20),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+
+        XCTAssertTrue(ClipboardPanelController.isPanelInteraction(
+            eventWindow: auxiliaryWindow,
+            panel: panel,
+            screenLocation: NSPoint(x: 220, y: 150)
+        ))
+        XCTAssertFalse(ClipboardPanelController.isPanelInteraction(
+            eventWindow: auxiliaryWindow,
+            panel: panel,
+            screenLocation: NSPoint(x: 40, y: 40)
+        ))
     }
 
     @MainActor

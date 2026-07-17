@@ -52,9 +52,15 @@ final class ClipboardPanelController {
         viewController.setPosition(position)
 
         panel.onResignKey = { [weak self] in
+            let clickedInsidePanel = self?.currentMouseEventIsInsidePanel() ?? false
             Task { @MainActor [weak self] in
                 await Task.yield()
-                self?.dismissForOutsideClick()
+                guard let self, panel.isVisible else { return }
+                if clickedInsidePanel {
+                    panel.makeKey()
+                } else {
+                    dismissForOutsideClick()
+                }
             }
         }
 
@@ -260,15 +266,46 @@ final class ClipboardPanelController {
             .otherMouseDown
         ]
         localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: mouseEvents) { [weak self] event in
-            guard let self, panel.isVisible, event.window !== panel else { return event }
+            guard let self, panel.isVisible, !isMouseEventInsidePanel(event) else { return event }
             dismissForOutsideClick()
             return event
         }
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: mouseEvents) { [weak self] _ in
+            let mouseLocation = NSEvent.mouseLocation
             Task { @MainActor [weak self] in
-                self?.dismissForOutsideClick()
+                guard let self, !panel.frame.contains(mouseLocation) else { return }
+                dismissForOutsideClick()
             }
         }
+    }
+
+    private func currentMouseEventIsInsidePanel() -> Bool {
+        guard let event = NSApp.currentEvent else { return false }
+        let mouseDownEvents: Set<NSEvent.EventType> = [
+            .leftMouseDown,
+            .rightMouseDown,
+            .otherMouseDown
+        ]
+        guard mouseDownEvents.contains(event.type) else { return false }
+        return isMouseEventInsidePanel(event)
+    }
+
+    private func isMouseEventInsidePanel(_ event: NSEvent) -> Bool {
+        let screenLocation = event.window?.convertPoint(toScreen: event.locationInWindow)
+            ?? event.locationInWindow
+        return Self.isPanelInteraction(
+            eventWindow: event.window,
+            panel: panel,
+            screenLocation: screenLocation
+        )
+    }
+
+    static func isPanelInteraction(
+        eventWindow: NSWindow?,
+        panel: NSWindow,
+        screenLocation: NSPoint
+    ) -> Bool {
+        eventWindow === panel || panel.frame.contains(screenLocation)
     }
 
 }

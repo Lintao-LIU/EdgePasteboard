@@ -2,6 +2,23 @@ import AppKit
 import Foundation
 
 @MainActor
+final class ClipboardCollectionView: NSCollectionView {
+    var onDoubleClickItem: ((IndexPath) -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        let location = convert(event.locationInWindow, from: nil)
+        let clickedIndexPath = indexPathForItem(at: location)
+        super.mouseDown(with: event)
+        handleClick(at: clickedIndexPath, clickCount: event.clickCount)
+    }
+
+    func handleClick(at indexPath: IndexPath?, clickCount: Int) {
+        guard clickCount == 2, let indexPath else { return }
+        onDoubleClickItem?(indexPath)
+    }
+}
+
+@MainActor
 private final class ClipboardEmptyStateView: NSView {
     let button = NSButton(title: "显示全部", target: nil, action: nil)
     private let symbolView = NSImageView()
@@ -82,7 +99,7 @@ final class ClipboardTrayViewController: NSViewController,
     private let kindPopup = NSPopUpButton()
     private let positionPopup = NSPopUpButton()
     private let privacyLabel = NSButton(title: "仅存储在本机", target: nil, action: nil)
-    private let collectionView = NSCollectionView()
+    private let collectionView = ClipboardCollectionView()
     private let scrollView = NSScrollView()
     private let emptyStateView = ClipboardEmptyStateView(frame: .zero)
     private let flowLayout = NSCollectionViewFlowLayout()
@@ -168,10 +185,9 @@ final class ClipboardTrayViewController: NSViewController,
             ClipboardCardItem.self,
             forItemWithIdentifier: ClipboardCardItem.identifier
         )
-        let doubleClick = NSClickGestureRecognizer(target: self, action: #selector(doubleClicked))
-        doubleClick.numberOfClicksRequired = 2
-        doubleClick.delaysPrimaryMouseButtonEvents = false
-        collectionView.addGestureRecognizer(doubleClick)
+        collectionView.onDoubleClickItem = { [weak self] indexPath in
+            self?.activateItem(at: indexPath)
+        }
 
         scrollView.documentView = collectionView
         scrollView.hasHorizontalScroller = true
@@ -314,6 +330,11 @@ final class ClipboardTrayViewController: NSViewController,
         onActivateItem?(visibleItems[index], false)
     }
 
+    func activateItem(at indexPath: IndexPath) {
+        guard visibleItems.indices.contains(indexPath.item) else { return }
+        onActivateItem?(visibleItems[indexPath.item], false)
+    }
+
     func deleteSelected() {
         guard let index = collectionView.selectionIndexPaths.first?.item,
               visibleItems.indices.contains(index) else { return }
@@ -354,10 +375,6 @@ final class ClipboardTrayViewController: NSViewController,
         guard let card = item as? ClipboardCardItem else { return item }
         card.configure(with: visibleItems[indexPath.item], shortcut: indexPath.item + 1)
         return card
-    }
-
-    @objc private func doubleClicked() {
-        activateSelected(plainText: false)
     }
 
     @objc private func kindChanged() {
