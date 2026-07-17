@@ -9,10 +9,12 @@
 
 [前往 Gitee Releases 下载最新版本](https://gitee.com/beyondego/EdgePasteboard/releases)
 
-每个 Release 的 Assets 提供两个文件：
+从支持应用内更新的版本开始，Release Assets 会提供安装包和更新包：
 
 - `EdgePasteboard-<版本>-macOS.dmg`：安装包
 - `EdgePasteboard-<版本>-macOS.dmg.sha256`：SHA-256 校验文件
+- `EdgePasteboard-<版本>-macOS.zip`：应用内更新使用，无需手动解压
+- `EdgePasteboard-<版本>-macOS.zip.sha256`：更新包的 SHA-256 校验文件
 
 Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是公开测试包，
 尚未使用 Apple Developer ID 签名和公证。首次启动如果被 macOS 拦截，请右键应用
@@ -21,18 +23,19 @@ Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是�
 下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.3-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.1.4-macOS.dmg.sha256
 ```
 
 当前公开测试包使用 ad-hoc 签名。由于每次构建后的代码身份都会变化，macOS 可能在
 升级后要求重新授予剪贴板或辅助功能权限。这是测试包签名方式的限制；使用同一张
 Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 
-## v0.1.3 有什么变化
+## v0.1.4 有什么变化
 
-- 托盘改为正常激活并明确接收鼠标的浮层，卡片点击不再穿透到桌面或其他应用
-- 单击卡片稳定切换选中项，不会关闭托盘
-- 面板内部焦点变化不再被误判为外部操作
+- 菜单栏新增“检查更新…”，需要时再主动访问 Gitee
+- 更新包和更新清单均使用 EdDSA 签名，安装前会完成校验
+- 下载完成后由 Sparkle 完成替换和重启，历史记录与设置保持不变
+- 不启用后台检查，也不静默安装更新
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -56,6 +59,7 @@ Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 - 自定义保留时间和显示条数，默认保留 30 天、显示最新 200 条
 - 可选自动粘贴；不开启辅助功能权限也可以恢复内容到系统剪贴板
 - 登录时自动启动，也可以随时暂停记录或一键清空历史
+- 从菜单栏主动检查 Gitee Release 更新，确认后自动安装并重新启动
 - 在 macOS 26 上使用原生 Liquid Glass，较早系统使用系统模糊材质
 
 ![Edge Pasteboard 右侧托盘](Documentation/Images/tray-side.png)
@@ -100,29 +104,33 @@ swift test
 open dist/EdgePasteboard.app
 ```
 
-应用使用 Swift 和 AppKit 编写，不依赖第三方运行时。发布前执行的构建、测试和
-安装包检查见 [VERIFICATION.md](Documentation/VERIFICATION.md)，模块划分见
-[ARCHITECTURE.md](Documentation/ARCHITECTURE.md)。
+应用使用 Swift 和 AppKit 编写，应用内更新由锁定版本的 Sparkle 2 负责。发布前执行
+的构建、测试和安装包检查见 [VERIFICATION.md](Documentation/VERIFICATION.md)，
+模块划分见 [ARCHITECTURE.md](Documentation/ARCHITECTURE.md)。
 
 ## 打包 Release
 
 维护者可以运行：
 
 ```bash
-MARKETING_VERSION=0.1.3 \
-CURRENT_PROJECT_VERSION=4 \
+MARKETING_VERSION=0.1.4 \
+CURRENT_PROJECT_VERSION=5 \
+UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```
 
-脚本会执行 Release 构建、签名、DMG 创建、挂载自检和校验，并在 `dist/` 中生成
-可上传到 Gitee Release Assets 的 DMG 与 `.sha256` 文件。配置 Developer ID 和
-公证凭据后，可生成适合正式公开分发的安装包：
+脚本会执行 Release 构建、嵌套代码签名、DMG 创建、挂载自检和校验，并在 `dist/`
+中生成可上传到 Gitee Release Assets 的 DMG、OTA ZIP 及各自的 `.sha256` 文件。
+`UPDATE_APPCAST=1` 还会使用钥匙串中的 EdDSA 私钥更新仓库根目录的 `appcast.xml`。
+完整发布顺序和密钥备份要求见 [UPDATES.md](Documentation/UPDATES.md)。
+
+配置 Developer ID 和公证凭据后，可生成适合正式公开分发的安装包：
 
 ```bash
 NOTARYTOOL_PROFILE=EdgePasteboard-Notary Scripts/build_dmg.sh
 ```
 
-签名、公证与 App Store 构建是两条独立流程，具体说明见 [SIGNING.md](SIGNING.md)。
+签名、公证以及未来拆分 App Store target 的边界见 [SIGNING.md](SIGNING.md)。
 
 ## 反馈与参与
 

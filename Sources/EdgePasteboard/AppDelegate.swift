@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let monitor = ClipboardMonitor()
     let statusHUD = StatusHUDController()
     let soundPlayer = ClipboardSoundPlayer()
+    let appUpdater = AppUpdateController()
     var panelController: ClipboardPanelController?
     var onboardingController: OnboardingWindowController?
     var latestItems: [ClipboardItem] = []

@@ -38,6 +38,29 @@ select_signing_identity() {
     '
 }
 
+sign_nested_code() {
+    local app="$1"
+    local identity="$2"
+    local timestamp_mode="$3"
+    local runtime_mode="$4"
+    local -a sign_args
+    sign_args=(--force --sign "$identity")
+    [[ "$runtime_mode" == "runtime" ]] && sign_args+=(--options runtime)
+    [[ "$timestamp_mode" == "timestamp" ]] && sign_args+=(--timestamp)
+
+    while IFS= read -r -d '' item; do
+        if [[ "$item" == */Downloader.xpc ]]; then
+            codesign "${sign_args[@]}" --preserve-metadata=entitlements "$item"
+        else
+            codesign "${sign_args[@]}" "$item"
+        fi
+    done < <(
+        find "$app/Contents/Frameworks" -depth \
+            \( -type d \( -name '*.framework' -o -name '*.xpc' -o -name '*.appex' -o -name '*.app' \) \
+            -o -type f \( -name '*.dylib' -o -name Autoupdate \) \) -print0
+    )
+}
+
 cd "$ROOT"
 swift build -c release
 
@@ -59,10 +82,28 @@ if [[ ! -f "$ICON_FILE" ]]; then
 fi
 
 TEMP_APP="$TEMP_DIR/$APP_NAME.app"
-mkdir -p "$TEMP_APP/Contents/MacOS" "$TEMP_APP/Contents/Resources"
+mkdir -p \
+    "$TEMP_APP/Contents/MacOS" \
+    "$TEMP_APP/Contents/Resources" \
+    "$TEMP_APP/Contents/Frameworks"
 cp "$ROOT/.build/release/$APP_NAME" "$TEMP_APP/Contents/MacOS/$APP_NAME"
 cp "$ROOT/Resources/Info.plist" "$TEMP_APP/Contents/Info.plist"
 cp "$ICON_FILE" "$TEMP_APP/Contents/Resources/AppIcon.icns"
+
+SPARKLE_FRAMEWORK="$(
+    find "$ROOT/.build" -path '*/release/Sparkle.framework' -type d -print -quit
+)"
+if [[ -z "$SPARKLE_FRAMEWORK" ]]; then
+    print -u2 "error: SwiftPM did not produce Sparkle.framework"
+    exit 1
+fi
+ditto "$SPARKLE_FRAMEWORK" "$TEMP_APP/Contents/Frameworks/Sparkle.framework"
+
+if ! otool -l "$TEMP_APP/Contents/MacOS/$APP_NAME" \
+    | grep -Fq '@executable_path/../Frameworks'; then
+    install_name_tool -add_rpath '@executable_path/../Frameworks' \
+        "$TEMP_APP/Contents/MacOS/$APP_NAME"
+fi
 
 BUNDLE_IDENTIFIER_VALUE="${EDGEPASTEBOARD_BUNDLE_IDENTIFIER:-io.gitee.beyondego.edgepasteboard}"
 MARKETING_VERSION_VALUE="${MARKETING_VERSION:-0.1.0}"
@@ -83,6 +124,7 @@ plutil -lint "$TEMP_APP/Contents/Info.plist" >/dev/null
 
 IDENTITY="$(select_signing_identity)"
 if [[ -n "$IDENTITY" ]]; then
+    sign_nested_code "$TEMP_APP" "$IDENTITY" timestamp runtime
     codesign --force --sign "$IDENTITY" --options runtime --timestamp \
         --entitlements "$ENTITLEMENTS" "$TEMP_APP"
     if [[ "$IDENTITY" == "Developer ID Application:"* ]]; then
@@ -91,7 +133,8 @@ if [[ -n "$IDENTITY" ]]; then
         SIGNING_STATUS="development-certificate"
     fi
 else
-    codesign --force --sign - --options runtime \
+    sign_nested_code "$TEMP_APP" - no-timestamp no-runtime
+    codesign --force --sign - \
         --entitlements "$ENTITLEMENTS" "$TEMP_APP"
     SIGNING_STATUS="ad-hoc"
 fi

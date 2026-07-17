@@ -1,8 +1,9 @@
 # Signing and distribution
 
-Edge Pasteboard has two independent release paths. The website build is a
-Developer ID signed and notarized DMG. TestFlight uses an App Store Connect
-archive with App Sandbox enabled; it does not use the DMG.
+Edge Pasteboard currently has one release path: a directly distributed DMG and
+Sparkle update archive hosted on Gitee. The App Store configuration is retained
+only as a sandbox compatibility baseline; it is not currently a distributable
+App Store target.
 
 ## Prerequisites
 
@@ -15,6 +16,11 @@ archive with App Sandbox enabled; it does not use the DMG.
 
 Credentials, Team IDs, Apple IDs, passwords, and API private keys must not be
 stored in this repository.
+
+Sparkle update signing uses a separate EdDSA key stored in the login keychain.
+It protects the update archive and appcast, but does not replace Developer ID
+code signing or Apple notarization. See `Documentation/UPDATES.md` for the
+release order and key backup procedure.
 
 ## Local test DMG
 
@@ -107,22 +113,24 @@ spctl --assess --type open --context context:primary-signature \
 The website build uses `Config/DirectDistribution.entitlements`, Hardened
 Runtime, secure timestamping, Developer ID signing, notarization, and stapling.
 
-## TestFlight / Mac App Store
+## Future TestFlight / Mac App Store
 
 The App Store configuration uses `Config/AppStore.entitlements`: App Sandbox is
-enabled and only app-scoped security-scoped bookmarks are requested. It does not
-request network, camera, microphone, contacts, or broad file-system access.
+enabled and only app-scoped security-scoped bookmarks are requested. However,
+the current single App target links Sparkle, which must not ship in a Mac App
+Store build. Do not upload this configuration to App Store Connect.
 
 Before archiving:
 
-1. Replace the placeholder Bundle ID and choose the correct Development Team.
-2. Create the matching macOS app in App Store Connect.
-3. Attach `Config/AppStore.xcconfig` and `Config/AppStore.entitlements` to the
-   Store/Archive configuration in Xcode.
-4. Confirm all persisted file URLs use security-scoped bookmarks and balance
+1. Create a separate App target that does not link or embed Sparkle.
+2. Replace the placeholder Bundle ID and choose the correct Development Team.
+3. Create the matching macOS app in App Store Connect.
+4. Attach `Config/AppStore.xcconfig` and `Config/AppStore.entitlements` to the
+   new target's Store/Archive configuration in Xcode.
+5. Confirm all persisted file URLs use security-scoped bookmarks and balance
    `startAccessingSecurityScopedResource()` with `stopAccessing...`.
-5. Archive for `generic/platform=macOS`, then use Organizer to Validate App.
-6. Upload only after the account holder explicitly chooses to do so.
+6. Archive for `generic/platform=macOS`, then use Organizer to Validate App.
+7. Upload only after the account holder explicitly chooses to do so.
 
 Inspect the exported archive before upload:
 

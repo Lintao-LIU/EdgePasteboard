@@ -30,7 +30,19 @@
     <true/>
     <key>CFBundleIconName</key>
     <string>AppIcon</string>
-    <key>NSSupportsAutomaticGraphicsSwitching</key>
-    <true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>https://gitee.com/beyondego/EdgePasteboard/raw/main/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>RhbppjxZ9/hLyWW3auzXwRzmpEGKzBr7A0Oc0ZucHgc=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

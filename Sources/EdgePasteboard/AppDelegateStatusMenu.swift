@@ -122,6 +122,7 @@ extension AppDelegate {
         menu.addItem(.separator())
         menu.addItem(menuItem("使用引导…", action: #selector(showOnboarding), symbol: "questionmark.circle"))
         menu.addItem(menuItem("清空历史…", action: #selector(clearHistory), symbol: "trash"))
+        menu.addItem(appUpdater.makeCheckForUpdatesMenuItem())
         menu.addItem(menuItem("关于 Edge Pasteboard", action: #selector(showAbout), symbol: "info.circle"))
 
         menu.addItem(.separator())

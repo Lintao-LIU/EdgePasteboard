@@ -12,6 +12,7 @@ DERIVED_DATA="$TEMP_DIR/DerivedData"
 STAGING_DIR="$TEMP_DIR/staging"
 MOUNT_POINT="$TEMP_DIR/mount"
 COPY_TEST_DIR="$TEMP_DIR/copy-test"
+APPCAST_ARCHIVES="$TEMP_DIR/appcast-archives"
 MOUNTED=0
 
 cleanup() {
@@ -59,17 +60,23 @@ sign_nested_code() {
     local app="$1"
     local identity="$2"
     local timestamp_mode="$3"
+    local runtime_mode="$4"
     local -a sign_args
-    sign_args=(--force --sign "$identity" --options runtime)
+    sign_args=(--force --sign "$identity")
+    [[ "$runtime_mode" == "runtime" ]] && sign_args+=(--options runtime)
     [[ "$timestamp_mode" == "timestamp" ]] && sign_args+=(--timestamp)
 
     if [[ -d "$app/Contents/Frameworks" ]]; then
         while IFS= read -r -d '' item; do
-            codesign "${sign_args[@]}" "$item"
+            if [[ "$item" == */Downloader.xpc ]]; then
+                codesign "${sign_args[@]}" --preserve-metadata=entitlements "$item"
+            else
+                codesign "${sign_args[@]}" "$item"
+            fi
         done < <(
             find "$app/Contents/Frameworks" -depth \
                 \( -type d \( -name '*.framework' -o -name '*.xpc' -o -name '*.appex' -o -name '*.app' \) \
-                -o -type f -name '*.dylib' \) -print0
+                -o -type f \( -name '*.dylib' -o -name Autoupdate \) \) -print0
         )
     fi
 }
@@ -81,13 +88,19 @@ command -v hdiutil >/dev/null || fail "hdiutil is required"
 
 typeset -a container_args
 typeset -a build_overrides
+typeset -a package_args
 build_overrides=()
+package_args=()
 [[ -n "${EDGEPASTEBOARD_BUNDLE_IDENTIFIER:-}" ]] \
     && build_overrides+=("EDGEPASTEBOARD_BUNDLE_IDENTIFIER=$EDGEPASTEBOARD_BUNDLE_IDENTIFIER")
 [[ -n "${MARKETING_VERSION:-}" ]] \
     && build_overrides+=("MARKETING_VERSION=$MARKETING_VERSION")
 [[ -n "${CURRENT_PROJECT_VERSION:-}" ]] \
     && build_overrides+=("CURRENT_PROJECT_VERSION=$CURRENT_PROJECT_VERSION")
+if [[ -n "${CLONED_SOURCE_PACKAGES_DIR_PATH:-}" ]]; then
+    mkdir -p "$CLONED_SOURCE_PACKAGES_DIR_PATH"
+    package_args=(-clonedSourcePackagesDirPath "$CLONED_SOURCE_PACKAGES_DIR_PATH")
+fi
 
 if [[ -n "${WORKSPACE_PATH:-}" ]]; then
     [[ -d "$WORKSPACE_PATH" ]] || fail "workspace not found: $WORKSPACE_PATH"
@@ -107,6 +120,7 @@ xcodebuild "${container_args[@]}" \
     -configuration "$CONFIGURATION" \
     -destination 'generic/platform=macOS' \
     -derivedDataPath "$DERIVED_DATA" \
+    "${package_args[@]}" \
     -quiet \
     "${build_overrides[@]}" \
     CODE_SIGNING_ALLOWED=NO \
@@ -143,7 +157,7 @@ ditto "$BUILT_APP" "$SIGNED_APP"
 
 IDENTITY="$(select_signing_identity)"
 if [[ -n "$IDENTITY" ]]; then
-    sign_nested_code "$SIGNED_APP" "$IDENTITY" timestamp
+    sign_nested_code "$SIGNED_APP" "$IDENTITY" timestamp runtime
     codesign --force --sign "$IDENTITY" --options runtime --timestamp \
         --entitlements "$ENTITLEMENTS" "$SIGNED_APP"
     if [[ "$IDENTITY" == "Developer ID Application:"* ]]; then
@@ -152,8 +166,8 @@ if [[ -n "$IDENTITY" ]]; then
         SIGNING_STATUS="development-certificate"
     fi
 else
-    sign_nested_code "$SIGNED_APP" - no-timestamp
-    codesign --force --sign - --options runtime \
+    sign_nested_code "$SIGNED_APP" - no-timestamp no-runtime
+    codesign --force --sign - \
         --entitlements "$ENTITLEMENTS" "$SIGNED_APP"
     SIGNING_STATUS="ad-hoc"
 fi
@@ -167,10 +181,16 @@ ditto "$SIGNED_APP" "$STAGING_DIR/$APP_NAME.app"
 ln -s /Applications "$STAGING_DIR/Applications"
 
 SAFE_VERSION="${VERSION//[^A-Za-z0-9._-]/-}"
+FINAL_ZIP="$DIST_DIR/$APP_NAME-$SAFE_VERSION-macOS.zip"
+ZIP_CHECKSUM_FILE="$FINAL_ZIP.sha256"
 FINAL_DMG="$DIST_DIR/$APP_NAME-$SAFE_VERSION-macOS.dmg"
 CHECKSUM_FILE="$FINAL_DMG.sha256"
 TEMP_DMG="$TEMP_DIR/$APP_NAME.dmg"
 VOLUME_NAME="Edge Pasteboard $VERSION"
+
+print "==> Create Sparkle update archive"
+rm -f "$FINAL_ZIP"
+ditto -c -k --sequesterRsrc --keepParent "$SIGNED_APP" "$FINAL_ZIP"
 
 print "==> Create DMG"
 hdiutil create \
@@ -204,6 +224,8 @@ fi
 
 CHECKSUM="$(shasum -a 256 "$FINAL_DMG" | awk '{print $1}')"
 print -r -- "$CHECKSUM  ${FINAL_DMG:t}" > "$CHECKSUM_FILE"
+ZIP_CHECKSUM="$(shasum -a 256 "$FINAL_ZIP" | awk '{print $1}')"
+print -r -- "$ZIP_CHECKSUM  ${FINAL_ZIP:t}" > "$ZIP_CHECKSUM_FILE"
 
 print "==> Verify and mount DMG"
 hdiutil verify "$FINAL_DMG" >/dev/null
@@ -222,7 +244,9 @@ codesign --verify --deep --strict --verbose=2 "$COPY_TEST_DIR/$APP_NAME.app"
 EDGE_PASTEBOARD_SELF_TEST=1 \
     "$COPY_TEST_DIR/$APP_NAME.app/Contents/MacOS/$EXECUTABLE"
 
-hdiutil detach "$MOUNT_POINT" -quiet
+if ! hdiutil detach "$MOUNT_POINT" -quiet; then
+    hdiutil detach "$MOUNT_POINT" -force -quiet
+fi
 MOUNTED=0
 
 GATEKEEPER_STATUS="rejected-or-unavailable"
@@ -237,18 +261,76 @@ fi
 
 APP_SIZE="$(du -sh "$DIST_DIR/$APP_NAME.app" | awk '{print $1}')"
 DMG_SIZE="$(du -h "$FINAL_DMG" | awk '{print $1}')"
+ZIP_SIZE="$(du -h "$FINAL_ZIP" | awk '{print $1}')"
+
+APPCAST_PATH=""
+if [[ "${UPDATE_APPCAST:-0}" == "1" ]]; then
+    GENERATE_APPCAST="${SPARKLE_GENERATE_APPCAST:-}"
+    if [[ -z "$GENERATE_APPCAST" ]]; then
+        for artifact_root in \
+            "$DERIVED_DATA/SourcePackages/artifacts" \
+            "${CLONED_SOURCE_PACKAGES_DIR_PATH:-$ROOT/.build}/artifacts"; do
+            [[ -d "$artifact_root" ]] || continue
+            GENERATE_APPCAST="$(
+                find "$artifact_root" -type f -name generate_appcast \
+                    -perm -111 -print -quit
+            )"
+            [[ -n "$GENERATE_APPCAST" ]] && break
+        done
+    fi
+    [[ -x "$GENERATE_APPCAST" ]] \
+        || fail "Sparkle generate_appcast was not found; resolve the package or set SPARKLE_GENERATE_APPCAST"
+
+    mkdir -p "$APPCAST_ARCHIVES"
+    ditto "$FINAL_ZIP" "$APPCAST_ARCHIVES/${FINAL_ZIP:t}"
+    RELEASE_NOTES_SOURCE="${RELEASE_NOTES_FILE:-$ROOT/Documentation/RELEASE_NOTES_v$VERSION.md}"
+    if [[ -f "$RELEASE_NOTES_SOURCE" ]]; then
+        ditto "$RELEASE_NOTES_SOURCE" \
+            "$APPCAST_ARCHIVES/${${FINAL_ZIP:t}:r}.md"
+    fi
+
+    APPCAST_PATH="${APPCAST_OUTPUT_PATH:-$ROOT/appcast.xml}"
+    APPCAST_TEMP="$APPCAST_ARCHIVES/appcast.xml"
+    DOWNLOAD_PREFIX="${SPARKLE_DOWNLOAD_URL_PREFIX:-https://gitee.com/beyondego/EdgePasteboard/releases/download/v$VERSION/}"
+    RELEASE_LINK="${SPARKLE_RELEASE_LINK:-https://gitee.com/beyondego/EdgePasteboard/releases/tag/v$VERSION}"
+    typeset -a sparkle_key_args
+    if [[ -n "${SPARKLE_PRIVATE_KEY_FILE:-}" ]]; then
+        sparkle_key_args=(--ed-key-file "$SPARKLE_PRIVATE_KEY_FILE")
+    else
+        sparkle_key_args=(--account "${SPARKLE_KEY_ACCOUNT:-io.gitee.beyondego.edgepasteboard}")
+    fi
+
+    print "==> Generate signed Sparkle appcast"
+    "$GENERATE_APPCAST" \
+        "${sparkle_key_args[@]}" \
+        --download-url-prefix "$DOWNLOAD_PREFIX" \
+        --link "$RELEASE_LINK" \
+        --embed-release-notes \
+        --maximum-versions 1 \
+        --maximum-deltas 0 \
+        "$APPCAST_ARCHIVES"
+    [[ -f "$APPCAST_TEMP" ]] || fail "generate_appcast did not produce appcast.xml"
+    ditto "$APPCAST_TEMP" "$APPCAST_PATH"
+    xmllint --noout "$APPCAST_PATH" \
+        || fail "generated appcast is not valid XML"
+fi
 
 print ""
 print "app=$DIST_DIR/$APP_NAME.app"
 print "dmg=$FINAL_DMG"
 print "checksum_file=$CHECKSUM_FILE"
 print "sha256=$CHECKSUM"
+print "update_zip=$FINAL_ZIP"
+print "update_checksum_file=$ZIP_CHECKSUM_FILE"
+print "update_sha256=$ZIP_CHECKSUM"
+[[ -n "$APPCAST_PATH" ]] && print "appcast=$APPCAST_PATH"
 print "version=$VERSION"
 print "build=$BUILD_NUMBER"
 print "bundle_id=$BUNDLE_ID"
 print "minimum_macos=$MINIMUM_SYSTEM"
 print "app_size=$APP_SIZE"
 print "dmg_size=$DMG_SIZE"
+print "update_size=$ZIP_SIZE"
 print "signing=$SIGNING_STATUS"
 print "notarization=$NOTARIZATION_STATUS"
 print "gatekeeper=$GATEKEEPER_STATUS"
