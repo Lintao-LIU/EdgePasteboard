@@ -2,9 +2,9 @@ import XCTest
 
 final class EdgePasteboardLaunchTests: XCTestCase {
     @MainActor
-    func testApplicationLaunchesInDemoMode() {
+    func testApplicationLaunches() {
         let application = XCUIApplication()
-        application.launchEnvironment["EDGE_PASTEBOARD_DEMO"] = "1"
+        application.launchEnvironment["EDGE_PASTEBOARD_UI_TEST"] = "1"
         application.launch()
 
         let launched = application.wait(for: .runningForeground, timeout: 5)

@@ -61,8 +61,6 @@ final class ClipboardMonitor: NSObject {
     private var captureSequence = 0
     private var lastChangeCount: Int
     private var nextHistoryPolicyCleanup = Date().addingTimeInterval(3_600)
-    private let usesDemoContent: Bool
-
     private(set) var accessState: PasteboardAccessState = .needsUserAction
 
     private func resolvedAccessState() -> PasteboardAccessState {
@@ -89,12 +87,7 @@ final class ClipboardMonitor: NSObject {
         self.store = store
         self.historyRetention = historyRetention
         self.historyDisplayLimit = historyDisplayLimit
-        usesDemoContent = ProcessInfo.processInfo.environment["EDGE_PASTEBOARD_DEMO"] == "1"
-        if usesDemoContent {
-            items = DemoContent.items(imageData: Self.makeDemoImageData())
-        } else {
-            items = []
-        }
+        items = []
         lastChangeCount = pasteboard.changeCount
         super.init()
     }
@@ -447,43 +440,6 @@ final class ClipboardMonitor: NSObject {
         }
     }
 
-    private static func makeDemoImageData() -> Data? {
-        let size = NSSize(width: 640, height: 360)
-        let image = NSImage(size: size)
-        image.lockFocus()
-
-        let bounds = NSRect(origin: .zero, size: size)
-        NSGradient(colors: [
-            NSColor(calibratedRed: 0.18, green: 0.67, blue: 0.98, alpha: 1),
-            NSColor(calibratedRed: 0.28, green: 0.23, blue: 0.78, alpha: 1),
-            NSColor(calibratedRed: 0.54, green: 0.18, blue: 0.74, alpha: 1)
-        ])?.draw(in: bounds, angle: -22)
-
-        for index in 0..<3 {
-            let rect = NSRect(
-                x: 112 + CGFloat(index * 34),
-                y: 70 + CGFloat(index * 18),
-                width: 360,
-                height: 190
-            )
-            NSColor.white.withAlphaComponent(0.12 + CGFloat(index) * 0.10).setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 28, yRadius: 28).fill()
-        }
-        let title = "Edge Pasteboard" as NSString
-        title.draw(
-            at: NSPoint(x: 24, y: 304),
-            withAttributes: [
-                .font: NSFont.systemFont(ofSize: 24, weight: .semibold),
-                .foregroundColor: NSColor.white
-            ]
-        )
-        image.unlockFocus()
-
-        guard let tiff = image.tiffRepresentation,
-              let bitmap = NSBitmapImageRep(data: tiff) else { return nil }
-        return bitmap.representation(using: .png, properties: [:])
-    }
-
     private func persistAndNotify() {
         store.save(items)
         onItemsChanged?(items)
@@ -535,7 +491,7 @@ final class ClipboardMonitor: NSObject {
     }
 
     private func refreshHistoryInBackgroundIfNeeded() {
-        guard !usesDemoContent, historyLoadTask == nil else { return }
+        guard historyLoadTask == nil else { return }
         let store = store
         historyLoadTask = Task { @MainActor [weak self] in
             let result = await Task.detached(priority: .utility) {

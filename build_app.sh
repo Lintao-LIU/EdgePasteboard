@@ -64,7 +64,7 @@ cp "$ROOT/.build/release/$APP_NAME" "$TEMP_APP/Contents/MacOS/$APP_NAME"
 cp "$ROOT/Resources/Info.plist" "$TEMP_APP/Contents/Info.plist"
 cp "$ICON_FILE" "$TEMP_APP/Contents/Resources/AppIcon.icns"
 
-BUNDLE_IDENTIFIER_VALUE="${EDGEPASTEBOARD_BUNDLE_IDENTIFIER:-com.codex.edgepasteboard}"
+BUNDLE_IDENTIFIER_VALUE="${EDGEPASTEBOARD_BUNDLE_IDENTIFIER:-io.gitee.beyondego.edgepasteboard}"
 MARKETING_VERSION_VALUE="${MARKETING_VERSION:-0.1.0}"
 BUILD_NUMBER_VALUE="${CURRENT_PROJECT_VERSION:-1}"
 /usr/libexec/PlistBuddy -c \

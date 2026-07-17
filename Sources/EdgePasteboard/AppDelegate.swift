@@ -499,7 +499,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
-        if environment["EDGE_PASTEBOARD_DEMO"] == "1" || environment["EDGE_PASTEBOARD_UI_TEST"] == "1" {
+        if environment["EDGE_PASTEBOARD_UI_TEST"] == "1" {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(350))
                 guard let self else { return }

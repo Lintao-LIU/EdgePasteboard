@@ -353,70 +353,6 @@ enum ClipboardClassifier {
     }
 }
 
-enum DemoContent {
-    static func items(now: Date = Date(), imageData: Data? = nil) -> [ClipboardItem] {
-        [
-            ClipboardItem(
-                id: UUID(), kind: .text,
-                title: "随时找回刚刚复制的内容",
-                content: "随时找回刚刚复制的内容。\n历史仅保存在这台 Mac。",
-                sourceApplication: "Safari", sourceBundleIdentifier: "com.apple.Safari",
-                createdAt: now.addingTimeInterval(-18), imagePNGData: nil,
-                filePath: nil, isPinned: false
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .code, title: "Swift 示例",
-                content: "func paste(_ item: ClipboardItem) {\n    pasteboard.write(item)\n}",
-                sourceApplication: "Xcode", sourceBundleIdentifier: "com.apple.dt.Xcode",
-                createdAt: now.addingTimeInterval(-110),
-                imagePNGData: nil, filePath: nil, isPinned: true
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .link, title: "Apple Design Resources",
-                content: "https://developer.apple.com/design/",
-                sourceApplication: "Safari", sourceBundleIdentifier: "com.apple.Safari",
-                createdAt: now.addingTimeInterval(-260), imagePNGData: nil,
-                filePath: nil, isPinned: false
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .image, title: "蓝紫渐变示例",
-                content: "图片 640 × 360", sourceApplication: "预览",
-                sourceBundleIdentifier: "com.apple.Preview",
-                createdAt: now.addingTimeInterval(-420), imagePNGData: imageData,
-                filePath: nil, isPinned: false
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .file, title: "Finder.app",
-                content: "Finder.app", sourceApplication: "访达",
-                sourceBundleIdentifier: "com.apple.finder", createdAt: now.addingTimeInterval(-760),
-                imagePNGData: nil, filePath: "/System/Library/CoreServices/Finder.app",
-                isPinned: false
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .text, title: "多行文本",
-                content: "底部默认停靠\n支持键盘完整操作\n减少动态效果与透明度",
-                sourceApplication: "备忘录", sourceBundleIdentifier: "com.apple.Notes",
-                createdAt: now.addingTimeInterval(-1_040),
-                imagePNGData: nil, filePath: nil, isPinned: false
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .file, title: "产品路线图.pdf",
-                content: "/Users/Shared/产品路线图.pdf", sourceApplication: "访达",
-                sourceBundleIdentifier: "com.apple.finder", createdAt: now.addingTimeInterval(-1_580),
-                imagePNGData: nil, filePath: "/Users/Shared/产品路线图.pdf",
-                isPinned: false
-            ),
-            ClipboardItem(
-                id: UUID(), kind: .text, title: "全局快捷键",
-                content: "⇧⌘V 打开剪贴板；⌘1 至 ⌘9 快速选择。",
-                sourceApplication: "终端", sourceBundleIdentifier: "com.apple.Terminal",
-                createdAt: now.addingTimeInterval(-1_920),
-                imagePNGData: nil, filePath: nil, isPinned: false
-            )
-        ]
-    }
-}
-
 enum HistoryRecoveryStatus: Equatable, Sendable {
     case restoredBackup
     case startedEmptyAfterCorruption
@@ -447,7 +383,7 @@ final class HistoryStore: @unchecked Sendable {
     private let imageDirectoryURL: URL
     private let fileURL: URL
     private let backupURL: URL
-    private let queue = DispatchQueue(label: "com.codex.edgepasteboard.history", qos: .utility)
+    private let queue = DispatchQueue(label: "io.gitee.beyondego.edgepasteboard.history", qos: .utility)
 
     init(directoryURL: URL? = nil) {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -704,5 +640,5 @@ final class HistoryStore: @unchecked Sendable {
 }
 
 private extension Logger {
-    static let storage = Logger(subsystem: "com.codex.edgepasteboard", category: "storage")
+    static let storage = Logger(subsystem: "io.gitee.beyondego.edgepasteboard", category: "storage")
 }

@@ -11,16 +11,6 @@ final class ClipboardModelTests: XCTestCase {
         XCTAssertEqual(ClipboardKind.file.title, "文件")
     }
 
-    func testDemoContentIncludesDeterministicClipboardKinds() {
-        let items = DemoContent.items(now: Date(timeIntervalSince1970: 1_700_000_000))
-
-        XCTAssertFalse(items.isEmpty)
-        XCTAssertEqual(items.first?.title, "随时找回刚刚复制的内容")
-        XCTAssertTrue(items.contains(where: { $0.kind == .file }))
-        XCTAssertTrue(items.contains(where: { $0.kind == .image }))
-        XCTAssertTrue(items.contains(where: \.isPinned))
-    }
-
     func testClassifierRecognizesLinkCodeAndText() {
         XCTAssertEqual(
             ClipboardClassifier.kind(for: "https://developer.apple.com/design/"),
@@ -316,7 +306,7 @@ final class ClipboardModelTests: XCTestCase {
     func testReturnActivationUsesTheSelectedClipboardItem() {
         let controller = ClipboardTrayViewController()
         _ = controller.view
-        let items = DemoContent.items(now: Date(timeIntervalSince1970: 1_700_000_000))
+        let items = makeTrayItems()
         var activatedItem: ClipboardItem?
         var requestedPlainText = true
         controller.onActivateItem = { item, plainText in
@@ -335,7 +325,7 @@ final class ClipboardModelTests: XCTestCase {
     func testEveryPresentationResetsSelectionToNewestItem() {
         let controller = ClipboardTrayViewController()
         _ = controller.view
-        let items = DemoContent.items(now: Date(timeIntervalSince1970: 1_700_000_000))
+        let items = makeTrayItems()
         var activatedItem: ClipboardItem?
         controller.onActivateItem = { item, _ in activatedItem = item }
 
@@ -431,6 +421,29 @@ final class ClipboardModelTests: XCTestCase {
             filePath: nil,
             isPinned: isPinned
         )
+    }
+
+    private func makeTrayItems() -> [ClipboardItem] {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        return [
+            ClipboardItem(
+                id: UUID(), kind: .text, title: "Newest", content: "Newest",
+                sourceApplication: "Safari", sourceBundleIdentifier: "com.apple.Safari",
+                createdAt: now, imagePNGData: nil, filePath: nil, isPinned: false
+            ),
+            ClipboardItem(
+                id: UUID(), kind: .code, title: "Code", content: "let value = 1",
+                sourceApplication: "Xcode", sourceBundleIdentifier: "com.apple.dt.Xcode",
+                createdAt: now.addingTimeInterval(-1), imagePNGData: nil,
+                filePath: nil, isPinned: false
+            ),
+            ClipboardItem(
+                id: UUID(), kind: .link, title: "Link", content: "https://example.com",
+                sourceApplication: "Safari", sourceBundleIdentifier: "com.apple.Safari",
+                createdAt: now.addingTimeInterval(-2), imagePNGData: nil,
+                filePath: nil, isPinned: false
+            )
+        ]
     }
 
     private func temporaryDirectory(named name: String) -> URL {

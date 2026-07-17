@@ -1,93 +1,117 @@
 # Edge Pasteboard
 
-一个原生、轻量的 macOS 剪贴板历史托盘。默认使用 `⇧⌘V` 从屏幕底部唤出，也可以停靠到顶部、左侧或右侧。
+一款原生、轻量的 macOS 剪贴板历史工具。它安静地待在菜单栏，需要时按下
+`⇧⌘V`，剪贴板记录就会从屏幕边缘出现。
 
-## 设计原则
+![Edge Pasteboard 底部托盘](qa/macos26-final/01-bottom-text-cards.png)
 
-- Swift + AppKit 主界面，菜单栏运行，不显示 Dock 图标。
-- macOS 26 运行时自动采用 `NSGlassEffectView`；较早系统使用 `NSVisualEffectView`。
-- 只有托盘外壳使用玻璃材质，历史卡片使用普通系统材质。
-- 本地保存，默认保留 30 天并显示最新 200 条；置顶内容不受时间和条数自动清理。
-- 只轮询 `NSPasteboard.changeCount`，剪贴板变化后才读取数据。
-- 历史文件带版本号、上一版备份和损坏隔离恢复；不会因单个 JSON 损坏直接覆盖原文件。
-- 图片按内容哈希去重，单张最大 32 MiB / 8000 万像素，总图片历史最多 512 MiB。
+## 下载
 
-## 构建
+[前往 Gitee Releases 下载最新版本](https://gitee.com/beyondego/EdgePasteboard/releases)
 
-```bash
-./build_app.sh
-open dist/EdgePasteboard.app
-```
+每个 Release 的 Assets 提供两个文件：
 
-当前代码可以仅依靠 Apple Command Line Tools 构建。使用 Xcode 26 构建时，应用会在 macOS 26 上直接启用原生 Liquid Glass。
+- `EdgePasteboard-<版本>-macOS.dmg`：安装包
+- `EdgePasteboard-<版本>-macOS.dmg.sha256`：SHA-256 校验文件
 
-完整的 macOS 26 构建、测试、性能与界面证据见
-[`qa/macos26-final/QA-RESULTS.md`](qa/macos26-final/QA-RESULTS.md)。
+Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是公开测试包，
+尚未使用 Apple Developer ID 签名和公证。首次启动如果被 macOS 拦截，请右键应用
+选择“打开”；仍无法打开时，前往“系统设置 → 隐私与安全性”选择“仍要打开”。
 
-## DMG 与正式发布
-
-原生 Xcode 工程就绪后，可生成不会写入 `/Applications` 的本机测试 DMG：
-
-```bash
-Scripts/build_dmg.sh
-```
-
-脚本会执行 Xcode Release 构建、检查版本和 Info.plist、签名应用、创建
-Applications 快捷方式、挂载并临时复制自检。没有 Developer ID 证书时使用
-ad-hoc 签名，并明确标记为不可公开分发；不会伪造 Gatekeeper 或公证成功。
-
-配置 Keychain 中的 notarytool profile 后，才会执行正式公证与 stapler：
-
-```bash
-NOTARYTOOL_PROFILE=EdgePasteboard-Notary Scripts/build_dmg.sh
-```
-
-签名证书、Team ID、Bundle ID、官网 DMG 与 TestFlight 的独立流程见
-[`SIGNING.md`](SIGNING.md)。图标继续保留 `.icns` 回退，同时提供 Xcode
-AppIcon asset catalog 和 Icon Composer 的 Default、Dark、Mono 三层素材。
-
-### Gitee 公开测试包
-
-在暂不购买开发者账号的阶段，可以运行：
-
-```bash
-Scripts/build_dmg.sh
-```
-
-`dist` 中会生成 DMG、App 和对应的 `.sha256` 校验文件，可上传到 Gitee
-Release。没有证书时构建脚本会明确使用 ad-hoc 签名，这适合知情测试，不等于
-Apple 信任的正式发行包：测试用户可能需要右键选择“打开”，或前往“系统设置 →
-隐私与安全性”选择“仍要打开”。每次重新构建的 ad-hoc 身份都会变化，系统可能要求
-重新允许剪贴板和自动粘贴权限。
-
-下载后可校验：
+下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
 shasum -a 256 -c EdgePasteboard-0.1.0-macOS.dmg.sha256
 ```
 
-## 操作
+## 为什么写它
 
-- `⇧⌘V`：显示或隐藏托盘
-- `←` / `→`：切换卡片
-- `Return`：恢复内容并在已允许事件发布时自动粘贴
-- `⌥Return`：纯文本粘贴
-- `⌘1`…`⌘9`：快速选择
-- `⌘P`：置顶或取消置顶
-- `Delete`：删除当前记录
-- `Esc`：收起托盘
+这个项目起源于一个很普通的麻烦：在浏览器、终端、IDE 和聊天窗口之间切换时，
+经常刚复制完一段内容，就被下一次复制覆盖了。已有工具有的功能很多，但也带来了
+账号、同步、订阅和复杂设置；有的窗口又太重，会打断正在做的事。
 
-菜单栏中的“历史记录”可设置：
+所以我想做一个更直接的版本：只管好这台 Mac 上最近复制过的东西，呼出要快，
+键盘操作要顺手，不要求登录，也不把剪贴板发到别处。Edge Pasteboard 还很年轻，
+但它首先是一件自己愿意每天使用的小工具，而不是为了堆功能做出来的展示项目。
 
-- 保留时间：1 天、7 天、30 天或永久
-- 显示条数：最新 50、100、200 或 500 条，置顶内容除外
+## 现在能做什么
 
-历史策略每小时自动检查一次；删除、清空、过期和条数淘汰后，对应图片文件也会清理。
+- 记录文本、代码、链接、图片和文件，自动识别内容类型
+- 从屏幕底部、顶部、左侧或右侧呼出历史托盘
+- 搜索历史，并按内容类型快速筛选
+- 使用方向键、回车和数字快捷键完成选择与粘贴
+- 置顶常用内容；置顶项不受自动过期和数量限制影响
+- 自定义保留时间和显示条数，默认保留 30 天、显示最新 200 条
+- 可选自动粘贴；不开启辅助功能权限也可以恢复内容到系统剪贴板
+- 登录时自动启动，也可以随时暂停记录或一键清空历史
+- 在 macOS 26 上使用原生 Liquid Glass，较早系统使用系统模糊材质
 
-## 演示模式
+![Edge Pasteboard 右侧托盘](qa/macos26-final/05-right-compact-layout.png)
 
-使用内置示例数据启动，便于检查界面：
+## 快捷键
+
+| 快捷键 | 操作 |
+| --- | --- |
+| `⇧⌘V` | 显示或隐藏剪贴板托盘 |
+| `←` / `→` | 切换记录 |
+| `Return` | 恢复选中内容；允许辅助功能权限后自动粘贴 |
+| `⌥Return` | 以纯文本粘贴 |
+| `⌘1` ... `⌘9` | 快速选择前 9 条记录 |
+| `⌘P` | 置顶或取消置顶 |
+| `Delete` | 删除当前记录 |
+| `Esc` | 收起托盘 |
+
+## 隐私与数据
+
+Edge Pasteboard 不包含账号、云同步或网络上传功能。历史记录和图片都保存在本机：
+
+```text
+~/Library/Application Support/EdgePasteboard/
+```
+
+历史文件带版本、上一版备份和损坏隔离恢复。图片按内容哈希去重，单张上限为
+32 MiB / 8000 万像素，图片历史总上限为 512 MiB。删除、清空或自动淘汰记录后，
+对应的图片文件也会被清理。
+
+macOS 的剪贴板访问权限用于生成历史；辅助功能权限只在你主动开启“自动粘贴”时需要。
+不想继续记录时，可以在菜单栏中暂停，也可以直接清空全部历史。
+
+## 从源码构建
+
+需要 macOS、Xcode 26（或兼容 Swift 6.2 的工具链）以及 Apple Command Line Tools。
 
 ```bash
-EDGE_PASTEBOARD_DEMO=1 dist/EdgePasteboard.app/Contents/MacOS/EdgePasteboard
+git clone https://gitee.com/beyondego/EdgePasteboard.git
+cd EdgePasteboard
+swift test
+./build_app.sh
+open dist/EdgePasteboard.app
 ```
+
+应用使用 Swift 和 AppKit 编写，不依赖第三方运行时。完整的 macOS 26 构建与界面
+验证结果见 [QA-RESULTS.md](qa/macos26-final/QA-RESULTS.md)。
+
+## 打包 Release
+
+维护者可以运行：
+
+```bash
+Scripts/build_dmg.sh
+```
+
+脚本会执行 Release 构建、签名、DMG 创建、挂载自检和校验，并在 `dist/` 中生成
+可上传到 Gitee Release Assets 的 DMG 与 `.sha256` 文件。配置 Developer ID 和
+公证凭据后，可生成适合正式公开分发的安装包：
+
+```bash
+NOTARYTOOL_PROFILE=EdgePasteboard-Notary Scripts/build_dmg.sh
+```
+
+签名、公证与 App Store 构建是两条独立流程，具体说明见 [SIGNING.md](SIGNING.md)。
+
+## 反馈与参与
+
+这个项目会优先把基础体验做稳，再考虑增加功能。遇到问题、有改进建议，或者希望
+一起完善它，都可以在 [Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues)
+里直接说；复现步骤、macOS 版本和截图通常最有帮助。Pull Request 也欢迎，提交前
+请先跑一次 `swift test`。
