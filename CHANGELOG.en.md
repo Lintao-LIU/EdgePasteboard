@@ -9,6 +9,16 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added a Language submenu to the menu bar with five choices: Follow System, Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan).
+
+### Changed
+
+- Changing the language now relaunches the app automatically and keeps the Sparkle update interface in sync with the selected language.
+
+## [0.2.0] - 2026-07-18
+
+### Added
+
 - Added complete interface support for Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan). The app follows the macOS system or per-app language setting and falls back to Simplified Chinese for unsupported languages.
 - Added matching language versions of the README and changelog, with language navigation at the top of each document.
 

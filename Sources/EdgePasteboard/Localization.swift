@@ -1,11 +1,81 @@
 import Foundation
 
+enum AppLanguagePreference: String, CaseIterable, Hashable, Sendable {
+    case system
+    case simplifiedChinese = "zh-Hans"
+    case english = "en"
+    case traditionalChineseHongKong = "zh-HK"
+    case traditionalChineseTaiwan = "zh-TW"
+
+    var languageIdentifier: String? {
+        self == .system ? nil : rawValue
+    }
+
+    var titleKey: String {
+        switch self {
+        case .system: "language.follow-system"
+        case .simplifiedChinese: "language.simplified-chinese"
+        case .english: "language.english"
+        case .traditionalChineseHongKong: "language.traditional-chinese-hong-kong"
+        case .traditionalChineseTaiwan: "language.traditional-chinese-taiwan"
+        }
+    }
+
+    static func matching(_ identifier: String) -> AppLanguagePreference? {
+        let normalized = identifier.replacingOccurrences(of: "_", with: "-").lowercased()
+        if normalized == "en" || normalized.hasPrefix("en-") { return .english }
+        guard normalized == "zh" || normalized.hasPrefix("zh-") else { return nil }
+        if normalized.contains("hans") || normalized.contains("-cn") || normalized.contains("-sg") {
+            return .simplifiedChinese
+        }
+        if normalized.contains("-hk") || normalized.contains("-mo") {
+            return .traditionalChineseHongKong
+        }
+        if normalized.contains("-tw") || normalized.contains("hant") {
+            return .traditionalChineseTaiwan
+        }
+        return .simplifiedChinese
+    }
+}
+
+enum AppLanguageSettings {
+    static let appleLanguagesKey = "AppleLanguages"
+
+    static func selectedLanguage(
+        in defaults: UserDefaults = .standard,
+        domainName: String? = nil
+    ) -> AppLanguagePreference {
+        let applicationDomain = domainName ?? Bundle.main.bundleIdentifier
+        guard let applicationDomain,
+              let value = defaults.persistentDomain(forName: applicationDomain)?[appleLanguagesKey]
+        else { return .system }
+
+        let identifier = (value as? [String])?.first ?? (value as? String)
+        return identifier.flatMap(AppLanguagePreference.matching) ?? .system
+    }
+
+    static func setLanguage(
+        _ language: AppLanguagePreference,
+        in defaults: UserDefaults = .standard
+    ) {
+        if let identifier = language.languageIdentifier {
+            defaults.set([identifier], forKey: appleLanguagesKey)
+        } else {
+            defaults.removeObject(forKey: appleLanguagesKey)
+        }
+        defaults.synchronize()
+    }
+}
+
 /// Resolves the app's supported localization and falls back to Simplified Chinese.
 enum L10n {
     static let fallbackLanguage = "zh-Hans"
     static let supportedLanguages = ["en", "zh-Hans", "zh-HK", "zh-TW"]
 
     static var language: String {
+        if let selected = AppLanguageSettings.selectedLanguage().languageIdentifier {
+            return selected
+        }
         let bundle = resourceBundle
         let preferences = bundle.preferredLocalizations + Locale.preferredLanguages
         for preference in preferences {
@@ -71,14 +141,6 @@ enum L10n {
     }
 
     private static func supportedLanguage(for identifier: String) -> String? {
-        let normalized = identifier.replacingOccurrences(of: "_", with: "-").lowercased()
-        if normalized == "en" || normalized.hasPrefix("en-") { return "en" }
-        guard normalized == "zh" || normalized.hasPrefix("zh-") else { return nil }
-        if normalized.contains("hans") || normalized.contains("-cn") || normalized.contains("-sg") {
-            return "zh-Hans"
-        }
-        if normalized.contains("-hk") || normalized.contains("-mo") { return "zh-HK" }
-        if normalized.contains("-tw") || normalized.contains("hant") { return "zh-TW" }
-        return "zh-Hans"
+        AppLanguagePreference.matching(identifier)?.languageIdentifier
     }
 }

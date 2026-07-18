@@ -44,6 +44,8 @@
 "error.image.storage-limit" = "Image history has reached the 512 MB limit. Delete some images and try again";
 "error.image.too-large" = "This image is too large and was not added to clipboard history";
 "error.image.write-failed" = "The image could not be saved to clipboard history";
+"error.language-restart.detail" = "Edge Pasteboard must be installed as an app before it can restart.";
+"error.language-restart.title" = "Could Not Change Language";
 "error.launch-at-login.title" = "Could Not Change Login Item";
 "history.display-limit.format" = "Latest %ld";
 "history.recovery.restored-backup" = "Clipboard history was damaged and restored from its backup";
@@ -52,6 +54,11 @@
 "history.retention.one-day" = "1 Day";
 "history.retention.seven-days" = "7 Days";
 "history.retention.thirty-days" = "30 Days";
+"language.english" = "English";
+"language.follow-system" = "Follow System";
+"language.simplified-chinese" = "简体中文";
+"language.traditional-chinese-hong-kong" = "繁體中文（香港）";
+"language.traditional-chinese-taiwan" = "繁體中文（台灣）";
 "hud.automatic-paste-enabled" = "Automatic paste enabled";
 "hud.copied.authorize-automatic-paste" = "Copied. Open automatic paste access settings from the menu";
 "hud.copied.enable-automatic-paste" = "Copied. You can enable automatic paste from the menu";
@@ -72,6 +79,7 @@
 "menu.launch-at-login" = "Launch at Login";
 "menu.launch-at-login.enabled" = "Launch at Login: Enabled";
 "menu.launch-at-login.needs-approval" = "Launch at Login: Approval Required";
+"menu.language" = "Language";
 "menu.onboarding" = "Getting Started…";
 "menu.operation-sounds" = "Operation Sounds";
 "menu.operation-sounds.enabled" = "Operation Sounds: Enabled";

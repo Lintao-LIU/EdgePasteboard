@@ -44,6 +44,8 @@
 "error.image.storage-limit" = "圖片記錄已達 512 MB 上限，請刪除部分圖片後再試";
 "error.image.too-large" = "圖片太大，未加入剪貼簿記錄";
 "error.image.write-failed" = "圖片儲存失敗，未加入剪貼簿記錄";
+"error.language-restart.detail" = "Edge Pasteboard 必須安裝成應用程式後才能重新啟動。";
+"error.language-restart.title" = "無法切換語言";
 "error.launch-at-login.title" = "無法更改登入時啟動設定";
 "history.display-limit.format" = "最新 %ld 項";
 "history.recovery.restored-backup" = "記錄檔案已損壞，已自動從備份還原";
@@ -52,6 +54,11 @@
 "history.retention.one-day" = "1 日";
 "history.retention.seven-days" = "7 日";
 "history.retention.thirty-days" = "30 日";
+"language.english" = "English";
+"language.follow-system" = "跟隨系統";
+"language.simplified-chinese" = "简体中文";
+"language.traditional-chinese-hong-kong" = "繁體中文（香港）";
+"language.traditional-chinese-taiwan" = "繁體中文（台灣）";
 "hud.automatic-paste-enabled" = "自動貼上已啟用";
 "hud.copied.authorize-automatic-paste" = "已複製；請從選單開啟自動貼上權限設定";
 "hud.copied.enable-automatic-paste" = "已複製；可在選單中啟用自動貼上";
@@ -72,6 +79,7 @@
 "menu.launch-at-login" = "登入時自動啟動";
 "menu.launch-at-login.enabled" = "登入時自動啟動：已啟用";
 "menu.launch-at-login.needs-approval" = "登入時自動啟動：需要批准";
+"menu.language" = "語言";
 "menu.onboarding" = "使用指南…";
 "menu.operation-sounds" = "操作音效";
 "menu.operation-sounds.enabled" = "操作音效：已啟用";

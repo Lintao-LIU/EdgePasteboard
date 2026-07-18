@@ -25,19 +25,19 @@ Apple Developer ID 簽署及公證。第一次啟動時如果被 macOS 阻擋，
 下載 DMG 及校驗檔後，可以在「終端機」確認檔案是否完整：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.4-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
 ```
 
 現時的公開測試版本使用 ad-hoc 簽署。由於每次建構後的程式碼身分都會改變，macOS
 可能會在更新後要求重新授予剪貼簿或輔助使用權限。這是測試簽署方式的限制；所有
 版本改用同一張 Developer ID 憑證簽署後，更新才可以穩定保留這些權限。
 
-## v0.1.4 更新內容
+## v0.2.0 更新內容
 
-- 選單列加入「檢查更新…」，只會在你主動操作時連線至 Gitee
-- 更新檔案及更新清單都以 EdDSA 簽署，安裝前會先完成驗證
-- 由 Sparkle 替換並重新啟動應用程式，剪貼簿記錄和設定會保留
-- 預設不會在背景檢查或靜默安裝更新
+- 軟件介面全面支援簡體中文、English、繁體中文（香港）和繁體中文（台灣）
+- 跟隨 macOS 系統或個別應用程式的語言設定，不支援的語言會預設改用簡體中文
+- 「檢查更新…」及相關提示已完成本地化，仍然只會在使用者主動操作時連線至 Gitee
+- 更新繼續使用 EdDSA 驗證及 Sparkle 安裝，不會在背景檢查或靜默更新
 
 完整版本記錄請參閱 [CHANGELOG.zh-HK.md](CHANGELOG.zh-HK.md)。
 
@@ -118,8 +118,8 @@ open dist/EdgePasteboard.app
 維護者可以執行：
 
 ```bash
-MARKETING_VERSION=0.2.0 \
-CURRENT_PROJECT_VERSION=6 \
+MARKETING_VERSION=0.2.1 \
+CURRENT_PROJECT_VERSION=7 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

@@ -4,6 +4,15 @@ import AppKit
 extension AppDelegate {
     func presentInitialExperienceIfNeeded() {
         let environment = ProcessInfo.processInfo.environment
+        if let rawLanguage = environment["EDGE_PASTEBOARD_QA_LANGUAGE_SWITCH"],
+           let language = AppLanguagePreference(rawValue: rawLanguage),
+           language != AppLanguageSettings.selectedLanguage() {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(250))
+                self?.changeLanguage(to: language)
+            }
+            return
+        }
         if environment["EDGE_PASTEBOARD_QA_SHOW_MENU"] == "1" {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(350))

@@ -77,6 +77,64 @@ extension AppDelegate {
         updatePositionMenu(position)
     }
 
+    @objc func changeLanguage(_ sender: NSMenuItem) {
+        guard let rawValue = sender.representedObject as? String,
+              let language = AppLanguagePreference(rawValue: rawValue) else { return }
+        changeLanguage(to: language)
+    }
+
+    func changeLanguage(to language: AppLanguagePreference) {
+        guard !isChangingLanguage else { return }
+        let previous = AppLanguageSettings.selectedLanguage()
+        guard language != previous else { return }
+
+        isChangingLanguage = true
+        languageItems.values.forEach { $0.isEnabled = false }
+        AppLanguageSettings.setLanguage(language)
+        updateLanguageMenu(language)
+        relaunchAfterLanguageChange(previousLanguage: previous)
+    }
+
+    private func relaunchAfterLanguageChange(previousLanguage: AppLanguagePreference) {
+        let appURL = Bundle.main.bundleURL
+        guard appURL.pathExtension.lowercased() == "app" else {
+            restoreLanguageAfterRelaunchFailure(previousLanguage)
+            return
+        }
+
+        let relauncher = Process()
+        relauncher.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relauncher.arguments = [
+            "-c",
+            "sleep 0.5; exec /usr/bin/open -n \"$1\"",
+            "EdgePasteboardLanguageRelaunch",
+            appURL.path
+        ]
+        do {
+            try relauncher.run()
+            NSApp.terminate(nil)
+        } catch {
+            AppLanguageSettings.setLanguage(previousLanguage)
+            updateLanguageMenu(previousLanguage)
+            languageItems.values.forEach { $0.isEnabled = true }
+            isChangingLanguage = false
+            showError(title: L10n.text("error.language-restart.title"), error: error)
+        }
+    }
+
+    private func restoreLanguageAfterRelaunchFailure(_ previousLanguage: AppLanguagePreference) {
+        AppLanguageSettings.setLanguage(previousLanguage)
+        updateLanguageMenu(previousLanguage)
+        languageItems.values.forEach { $0.isEnabled = true }
+        isChangingLanguage = false
+        let error = NSError(
+            domain: "EdgePasteboard.Language",
+            code: 1,
+            userInfo: [NSLocalizedDescriptionKey: L10n.text("error.language-restart.detail")]
+        )
+        showError(title: L10n.text("error.language-restart.title"), error: error)
+    }
+
     @objc func changeHistoryRetention(_ sender: NSMenuItem) {
         guard let rawValue = sender.representedObject as? Int,
               let retention = HistoryRetention(rawValue: rawValue) else { return }

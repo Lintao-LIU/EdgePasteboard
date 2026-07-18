@@ -106,6 +106,20 @@ extension AppDelegate {
         menu.addItem(historyRoot)
         updateHistoryPreferenceMenus()
 
+        let languageMenu = makeLanguageMenu()
+        let languageRoot = NSMenuItem(
+            title: L10n.text("menu.language"),
+            action: nil,
+            keyEquivalent: ""
+        )
+        languageRoot.image = NSImage(
+            systemSymbolName: "globe",
+            accessibilityDescription: nil
+        )
+        languageRoot.submenu = languageMenu
+        menu.addItem(languageRoot)
+        updateLanguageMenu()
+
         let access = menuItem(
             L10n.text("menu.clipboard-access"),
             action: #selector(showPasteboardAccessStatus),
@@ -179,6 +193,23 @@ extension AppDelegate {
         return item
     }
 
+    func makeLanguageMenu() -> NSMenu {
+        languageItems.removeAll()
+        let menu = NSMenu()
+        for language in AppLanguagePreference.allCases {
+            let item = NSMenuItem(
+                title: L10n.text(language.titleKey),
+                action: #selector(changeLanguage(_:)),
+                keyEquivalent: ""
+            )
+            item.representedObject = language.rawValue
+            item.target = self
+            menu.addItem(item)
+            languageItems[language] = item
+        }
+        return menu
+    }
+
     var savedPosition: EdgePosition {
         let saved = UserDefaults.standard.string(forKey: "edgePosition")
         return EdgePosition(rawValue: saved ?? "") ?? .bottom
@@ -187,6 +218,14 @@ extension AppDelegate {
     func updatePositionMenu(_ selected: EdgePosition) {
         for (position, item) in positionItems {
             item.state = position == selected ? .on : .off
+        }
+    }
+
+    func updateLanguageMenu(
+        _ selected: AppLanguagePreference = AppLanguageSettings.selectedLanguage()
+    ) {
+        for (language, item) in languageItems {
+            item.state = language == selected ? .on : .off
         }
     }
 

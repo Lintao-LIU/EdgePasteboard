@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         forKey: "operationSoundsEnabled"
     ) == nil ? true : UserDefaults.standard.bool(forKey: "operationSoundsEnabled")
     var didRequestPostEventThisSession = false
+    var isChangingLanguage = false
     var statusItem: NSStatusItem?
     var pauseItem: NSMenuItem?
     var pasteboardAccessItem: NSMenuItem?
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var operationSoundsItem: NSMenuItem?
     var loginItem: NSMenuItem?
     var positionItems: [EdgePosition: NSMenuItem] = [:]
+    var languageItems: [AppLanguagePreference: NSMenuItem] = [:]
     var historyRetentionItems: [HistoryRetention: NSMenuItem] = [:]
     var historyDisplayLimitItems: [HistoryDisplayLimit: NSMenuItem] = [:]
     var qaMenuHostWindow: NSWindow?

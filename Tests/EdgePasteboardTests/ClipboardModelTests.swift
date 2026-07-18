@@ -47,6 +47,75 @@ final class ClipboardModelTests: XCTestCase {
         )
     }
 
+    func testLanguagePreferencePersistsAndSynchronizesAppleLanguages() throws {
+        let suiteName = "EdgePasteboardTests.AppLanguage.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertEqual(
+            AppLanguageSettings.selectedLanguage(in: defaults, domainName: suiteName),
+            .system
+        )
+
+        AppLanguageSettings.setLanguage(.english, in: defaults)
+        XCTAssertEqual(
+            AppLanguageSettings.selectedLanguage(in: defaults, domainName: suiteName),
+            .english
+        )
+        XCTAssertEqual(defaults.stringArray(forKey: "AppleLanguages"), ["en"])
+
+        AppLanguageSettings.setLanguage(.traditionalChineseHongKong, in: defaults)
+        XCTAssertEqual(
+            AppLanguageSettings.selectedLanguage(in: defaults, domainName: suiteName),
+            .traditionalChineseHongKong
+        )
+        XCTAssertEqual(defaults.stringArray(forKey: "AppleLanguages"), ["zh-HK"])
+
+        defaults.set(["zh-Hant-TW"], forKey: AppLanguageSettings.appleLanguagesKey)
+        XCTAssertEqual(
+            AppLanguageSettings.selectedLanguage(in: defaults, domainName: suiteName),
+            .traditionalChineseTaiwan
+        )
+
+        AppLanguageSettings.setLanguage(.system, in: defaults)
+        XCTAssertEqual(
+            AppLanguageSettings.selectedLanguage(in: defaults, domainName: suiteName),
+            .system
+        )
+        XCTAssertNil(
+            defaults.persistentDomain(forName: suiteName)?[AppLanguageSettings.appleLanguagesKey]
+        )
+    }
+
+    @MainActor
+    func testLanguageMenuContainsEveryLanguageAndMarksSelection() throws {
+        let delegate = AppDelegate()
+        delegate.configureStatusItem()
+        defer {
+            if let statusItem = delegate.statusItem {
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        }
+        let rootMenu = try XCTUnwrap(delegate.statusItem?.menu)
+        let languageRoot = try XCTUnwrap(
+            rootMenu.items.first { $0.title == L10n.text("menu.language") }
+        )
+        let menu = try XCTUnwrap(languageRoot.submenu)
+        delegate.updateLanguageMenu(.traditionalChineseTaiwan)
+
+        XCTAssertEqual(menu.items.count, AppLanguagePreference.allCases.count)
+        XCTAssertEqual(
+            menu.items.compactMap { $0.representedObject as? String },
+            AppLanguagePreference.allCases.map(\.rawValue)
+        )
+        XCTAssertEqual(
+            menu.items.filter { $0.state == .on }.first?.representedObject as? String,
+            AppLanguagePreference.traditionalChineseTaiwan.rawValue
+        )
+        XCTAssertTrue(menu.items.allSatisfy { $0.target === delegate })
+        XCTAssertTrue(menu.items.allSatisfy { $0.action == #selector(AppDelegate.changeLanguage(_:)) })
+    }
+
     @MainActor
     func testSideToolbarFitsNarrowPanelWithoutOverlappingControls() {
         let controller = ClipboardTrayViewController()

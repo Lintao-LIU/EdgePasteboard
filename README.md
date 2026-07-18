@@ -25,19 +25,19 @@ Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是�
 下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.4-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
 ```
 
 当前公开测试包使用 ad-hoc 签名。由于每次构建后的代码身份都会变化，macOS 可能在
 升级后要求重新授予剪贴板或辅助功能权限。这是测试包签名方式的限制；使用同一张
 Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 
-## v0.1.4 有什么变化
+## v0.2.0 有什么变化
 
-- 菜单栏新增“检查更新…”，需要时再主动访问 Gitee
-- 更新包和更新清单均使用 EdDSA 签名，安装前会完成校验
-- 下载完成后由 Sparkle 完成替换和重启，历史记录与设置保持不变
-- 不启用后台检查，也不静默安装更新
+- 软件界面全面支持简体中文、English、繁體中文（香港）和繁體中文（台灣）
+- 跟随 macOS 系统或应用语言设置，不支持的语言默认回退到简体中文
+- “检查更新…”及相关提示已完成本地化，仍然只在用户主动操作时访问 Gitee
+- 更新继续使用 EdDSA 验签和 Sparkle 安装，不启用后台检查或静默更新
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -117,8 +117,8 @@ open dist/EdgePasteboard.app
 维护者可以运行：
 
 ```bash
-MARKETING_VERSION=0.2.0 \
-CURRENT_PROJECT_VERSION=6 \
+MARKETING_VERSION=0.2.1 \
+CURRENT_PROJECT_VERSION=7 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

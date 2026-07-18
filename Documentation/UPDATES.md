@@ -50,8 +50,8 @@ Losing this key prevents existing installations from accepting future updates.
 3. Build all public assets and the signed feed:
 
 ```bash
-MARKETING_VERSION=0.2.0 \
-CURRENT_PROJECT_VERSION=6 \
+MARKETING_VERSION=0.2.1 \
+CURRENT_PROJECT_VERSION=7 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

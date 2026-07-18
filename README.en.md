@@ -29,7 +29,7 @@ After downloading the DMG and its checksum file, verify the download in
 Terminal:
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.1.4-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
 ```
 
 Current public test builds use ad-hoc code signing. Because their code identity
@@ -38,12 +38,12 @@ permission again after an update. This is a limitation of the test signing
 method. Updates can retain these permissions reliably once every release is
 signed with the same Developer ID certificate.
 
-## What's new in v0.1.4
+## What's new in v0.2.0
 
-- Added Check for Updates... to the menu bar; the app contacts Gitee only when you ask it to
-- Signed both the update archive and update feed with EdDSA and verifies them before installation
-- Uses Sparkle to replace and relaunch the app while preserving history and settings
-- Keeps background checks and silent installation disabled
+- Added complete interface support for Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan)
+- Follows the macOS system or per-app language setting and falls back to Simplified Chinese for unsupported languages
+- Localized Check for Updates... and its related messages while keeping all Gitee access user-initiated
+- Continues to verify updates with EdDSA and install them through Sparkle, with background checks and silent updates disabled
 
 See [CHANGELOG.en.md](CHANGELOG.en.md) for the complete release history.
 
@@ -132,8 +132,8 @@ for the module structure.
 Maintainers can run:
 
 ```bash
-MARKETING_VERSION=0.2.0 \
-CURRENT_PROJECT_VERSION=6 \
+MARKETING_VERSION=0.2.1 \
+CURRENT_PROJECT_VERSION=7 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```
