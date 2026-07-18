@@ -29,7 +29,7 @@ After downloading the DMG and its checksum file, verify the download in
 Terminal:
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.2.0-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-0.2.2-macOS.dmg.sha256
 ```
 
 Current public test builds use ad-hoc code signing. Because their code identity
@@ -38,12 +38,13 @@ permission again after an update. This is a limitation of the test signing
 method. Updates can retain these permissions reliably once every release is
 signed with the same Developer ID certificate.
 
-## What's new in v0.2.0
+## What's new in v0.2.2
 
-- Added complete interface support for Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan)
-- Follows the macOS system or per-app language setting and falls back to Simplified Chinese for unsupported languages
-- Localized Check for Updates... and its related messages while keeping all Gitee access user-initiated
-- Continues to verify updates with EdDSA and install them through Sparkle, with background checks and silent updates disabled
+- Keeps the native macOS Liquid Glass menu bar appearance and follows system appearance and accessibility settings
+- Regroups the menu around primary actions, preferences, and help so common commands are easier to find
+- Uses stable titles for history recording, automatic paste, sound effects, and launch at login, with native checkmarks showing their current state
+- Moves Clear History... into the History submenu and refreshes permissions and other dynamic states whenever the menu opens
+- Uses native single-selection behavior for language, dock position, and history settings
 
 See [CHANGELOG.en.md](CHANGELOG.en.md) for the complete release history.
 
