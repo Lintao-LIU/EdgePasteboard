@@ -85,6 +85,7 @@
 "menu.operation-sounds.enabled" = "Operation Sounds: Enabled";
 "menu.pause-recording" = "Pause Recording";
 "menu.quit" = "Quit Edge Pasteboard";
+"menu.record-clipboard-history" = "Record Clipboard History";
 "menu.resume-recording" = "Resume Recording";
 "menu.retention" = "Retention";
 "menu.show-clipboard" = "Show Clipboard";

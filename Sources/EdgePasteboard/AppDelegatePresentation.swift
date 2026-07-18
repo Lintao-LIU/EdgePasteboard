@@ -106,9 +106,7 @@ extension AppDelegate {
         let button = NSPopUpButton(frame: NSRect(x: 18, y: 14, width: 224, height: 28), pullsDown: false)
         statusItem.menu = nil
         button.menu = menu
-        if let pasteboardAccessItem {
-            button.select(pasteboardAccessItem)
-        }
+        button.select(nil)
         window.contentView?.addSubview(button)
         qaMenuButton = button
         window.makeKeyAndOrderFront(nil)

@@ -118,8 +118,8 @@ App 使用 Swift 和 AppKit 開發，App 內更新使用鎖定版本的 Sparkle 
 維護者可以執行：
 
 ```bash
-MARKETING_VERSION=0.2.1 \
-CURRENT_PROJECT_VERSION=7 \
+MARKETING_VERSION=0.2.2 \
+CURRENT_PROJECT_VERSION=8 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

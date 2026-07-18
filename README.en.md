@@ -132,8 +132,8 @@ for the module structure.
 Maintainers can run:
 
 ```bash
-MARKETING_VERSION=0.2.1 \
-CURRENT_PROJECT_VERSION=7 \
+MARKETING_VERSION=0.2.2 \
+CURRENT_PROJECT_VERSION=8 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

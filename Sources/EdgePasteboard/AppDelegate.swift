@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var didRequestPostEventThisSession = false
     var isChangingLanguage = false
     var statusItem: NSStatusItem?
-    var pauseItem: NSMenuItem?
+    var recordingItem: NSMenuItem?
     var pasteboardAccessItem: NSMenuItem?
     var automaticPasteItem: NSMenuItem?
     var operationSoundsItem: NSMenuItem?

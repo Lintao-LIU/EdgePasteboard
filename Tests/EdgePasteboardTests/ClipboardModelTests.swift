@@ -103,6 +103,7 @@ final class ClipboardModelTests: XCTestCase {
         let menu = try XCTUnwrap(languageRoot.submenu)
         delegate.updateLanguageMenu(.traditionalChineseTaiwan)
 
+        XCTAssertEqual(menu.selectionMode, .selectOne)
         XCTAssertEqual(menu.items.count, AppLanguagePreference.allCases.count)
         XCTAssertEqual(
             menu.items.compactMap { $0.representedObject as? String },
@@ -114,6 +115,58 @@ final class ClipboardModelTests: XCTestCase {
         )
         XCTAssertTrue(menu.items.allSatisfy { $0.target === delegate })
         XCTAssertTrue(menu.items.allSatisfy { $0.action == #selector(AppDelegate.changeLanguage(_:)) })
+    }
+
+    @MainActor
+    func testStatusMenuKeepsNativeGlassPresentationAndClearHierarchy() throws {
+        let delegate = AppDelegate()
+        delegate.configureStatusItem()
+        defer {
+            if delegate.monitor.isPaused {
+                delegate.togglePause()
+            }
+            if let statusItem = delegate.statusItem {
+                NSStatusBar.system.removeStatusItem(statusItem)
+            }
+        }
+
+        let rootMenu = try XCTUnwrap(delegate.statusItem?.menu)
+        XCTAssertEqual(rootMenu.presentationStyle, .regular)
+        XCTAssertTrue(rootMenu.delegate === delegate)
+        XCTAssertTrue(rootMenu.items.allSatisfy { $0.view == nil })
+        XCTAssertEqual(rootMenu.items.filter(\.isSeparatorItem).count, 4)
+
+        XCTAssertFalse(rootMenu.items.contains {
+            $0.title == L10n.text("menu.clear-history")
+        })
+        let historyRoot = try XCTUnwrap(rootMenu.items.first {
+            $0.title == L10n.text("menu.history")
+        })
+        let historyMenu = try XCTUnwrap(historyRoot.submenu)
+        XCTAssertEqual(historyMenu.items.filter(\.isSeparatorItem).count, 1)
+        XCTAssertTrue(historyMenu.items.contains {
+            $0.title == L10n.text("menu.clear-history")
+        })
+        XCTAssertEqual(historyMenu.items[0].submenu?.selectionMode, .selectOne)
+        XCTAssertEqual(historyMenu.items[1].submenu?.selectionMode, .selectOne)
+        XCTAssertEqual(historyMenu.items[0].submenu?.items.filter { $0.state == .on }.count, 1)
+        XCTAssertEqual(historyMenu.items[1].submenu?.items.filter { $0.state == .on }.count, 1)
+
+        let positionRoot = try XCTUnwrap(rootMenu.items.first {
+            $0.title == L10n.text("menu.dock-position")
+        })
+        XCTAssertEqual(positionRoot.submenu?.selectionMode, .selectOne)
+        XCTAssertEqual(positionRoot.submenu?.items.filter { $0.state == .on }.count, 1)
+
+        let recordingItem = try XCTUnwrap(delegate.recordingItem)
+        XCTAssertEqual(recordingItem.title, L10n.text("menu.record-clipboard-history"))
+        XCTAssertEqual(recordingItem.state, .on)
+        delegate.togglePause()
+        XCTAssertEqual(recordingItem.title, L10n.text("menu.record-clipboard-history"))
+        XCTAssertEqual(recordingItem.state, .off)
+
+        XCTAssertEqual(delegate.pasteboardAccessItem?.state, .off)
+        XCTAssertEqual(delegate.operationSoundsItem?.title, L10n.text("menu.operation-sounds"))
     }
 
     @MainActor

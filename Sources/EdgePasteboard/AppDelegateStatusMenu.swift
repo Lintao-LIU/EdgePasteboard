@@ -12,6 +12,8 @@ extension AppDelegate {
         statusItem.button?.toolTip = "Edge Pasteboard"
 
         let menu = NSMenu()
+        menu.delegate = self
+        menu.presentationStyle = .regular
 
         let show = menuItem(
             L10n.text("menu.show-clipboard"),
@@ -22,15 +24,19 @@ extension AppDelegate {
         show.keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(show)
 
-        let pause = menuItem(
-            L10n.text("menu.pause-recording"),
+        let recording = menuItem(
+            L10n.text("menu.record-clipboard-history"),
             action: #selector(togglePause),
-            symbol: "pause.circle"
+            symbol: "doc.on.clipboard"
         )
-        menu.addItem(pause)
-        pauseItem = pause
+        menu.addItem(recording)
+        recordingItem = recording
+        updateRecordingPresentation()
+
+        menu.addItem(.separator())
 
         let positionMenu = NSMenu()
+        positionMenu.selectionMode = .selectOne
         for position in EdgePosition.allCases {
             let item = NSMenuItem(
                 title: position.title,
@@ -57,6 +63,7 @@ extension AppDelegate {
 
         let historyMenu = NSMenu()
         let retentionMenu = NSMenu()
+        retentionMenu.selectionMode = .selectOne
         for retention in HistoryRetention.allCases {
             let item = NSMenuItem(
                 title: retention.title,
@@ -77,6 +84,7 @@ extension AppDelegate {
         historyMenu.addItem(retentionRoot)
 
         let displayLimitMenu = NSMenu()
+        displayLimitMenu.selectionMode = .selectOne
         for limit in HistoryDisplayLimit.allCases {
             let item = NSMenuItem(
                 title: limit.title,
@@ -95,6 +103,13 @@ extension AppDelegate {
         )
         displayLimitRoot.submenu = displayLimitMenu
         historyMenu.addItem(displayLimitRoot)
+
+        historyMenu.addItem(.separator())
+        historyMenu.addItem(menuItem(
+            L10n.text("menu.clear-history"),
+            action: #selector(clearHistory),
+            symbol: "trash"
+        ))
 
         let historyRoot = NSMenuItem(
             title: L10n.text("menu.history"),
@@ -119,6 +134,8 @@ extension AppDelegate {
         languageRoot.submenu = languageMenu
         menu.addItem(languageRoot)
         updateLanguageMenu()
+
+        menu.addItem(.separator())
 
         let access = menuItem(
             L10n.text("menu.clipboard-access"),
@@ -159,11 +176,6 @@ extension AppDelegate {
             action: #selector(showOnboarding),
             symbol: "questionmark.circle"
         ))
-        menu.addItem(menuItem(
-            L10n.text("menu.clear-history"),
-            action: #selector(clearHistory),
-            symbol: "trash"
-        ))
         menu.addItem(appUpdater.makeCheckForUpdatesMenuItem())
         menu.addItem(menuItem(
             L10n.text("menu.about"),
@@ -196,6 +208,7 @@ extension AppDelegate {
     func makeLanguageMenu() -> NSMenu {
         languageItems.removeAll()
         let menu = NSMenu()
+        menu.selectionMode = .selectOne
         for language in AppLanguagePreference.allCases {
             let item = NSMenuItem(
                 title: L10n.text(language.titleKey),
@@ -229,6 +242,11 @@ extension AppDelegate {
         }
     }
 
+    func updateRecordingPresentation() {
+        recordingItem?.title = L10n.text("menu.record-clipboard-history")
+        recordingItem?.state = monitor.isPaused ? .off : .on
+    }
+
     func updateHistoryPreferenceMenus() {
         for (retention, item) in historyRetentionItems {
             item.state = retention == monitor.historyRetention ? .on : .off
@@ -240,7 +258,7 @@ extension AppDelegate {
 
     func updatePasteboardAccessPresentation(_ state: PasteboardAccessState) {
         pasteboardAccessItem?.title = state.title
-        pasteboardAccessItem?.state = state == .available ? .on : .off
+        pasteboardAccessItem?.state = .off
         let symbol: String
         switch state {
         case .available: symbol = "checkmark.shield"
@@ -260,13 +278,15 @@ extension AppDelegate {
     func updateAutomaticPastePresentation(_ canPost: Bool) {
         let isEffective = automaticPasteEnabled && canPost
         if isEffective {
-            automaticPasteItem?.title = L10n.text("menu.automatic-paste.enabled")
+            automaticPasteItem?.title = L10n.text("menu.automatic-paste")
         } else if automaticPasteEnabled {
             automaticPasteItem?.title = L10n.text("menu.automatic-paste.needs-authorization")
         } else {
             automaticPasteItem?.title = L10n.text("menu.automatic-paste")
         }
-        automaticPasteItem?.state = isEffective ? .on : .off
+        automaticPasteItem?.state = isEffective
+            ? .on
+            : (automaticPasteEnabled ? .mixed : .off)
         automaticPasteItem?.isEnabled = true
         panelController?.viewController.setAutomaticPasteAvailable(isEffective)
     }
@@ -276,4 +296,16 @@ extension AppDelegate {
         UserDefaults.standard.set(enabled, forKey: "automaticPasteEnabled")
     }
 
+}
+
+extension AppDelegate: NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) {
+        updateRecordingPresentation()
+        updatePositionMenu(savedPosition)
+        updateHistoryPreferenceMenus()
+        updateLanguageMenu()
+        refreshPermissionMenus()
+        updateOperationSoundsPresentation()
+        refreshLoginItem()
+    }
 }

@@ -31,9 +31,7 @@ extension AppDelegate {
     }
 
     func updateOperationSoundsPresentation() {
-        operationSoundsItem?.title = operationSoundsEnabled
-            ? L10n.text("menu.operation-sounds.enabled")
-            : L10n.text("menu.operation-sounds")
+        operationSoundsItem?.title = L10n.text("menu.operation-sounds")
         operationSoundsItem?.state = operationSoundsEnabled ? .on : .off
     }
 

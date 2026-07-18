@@ -22,10 +22,10 @@ extension AppDelegate {
     }
 
     func updateLoginItem(_ status: SMAppService.Status) {
-        loginItem?.state = status == .enabled ? .on : .off
+        loginItem?.state = status == .enabled
+            ? .on
+            : (status == .requiresApproval ? .mixed : .off)
         switch status {
-        case .enabled:
-            loginItem?.title = L10n.text("menu.launch-at-login.enabled")
         case .requiresApproval:
             loginItem?.title = L10n.text("menu.launch-at-login.needs-approval")
         default:
@@ -63,10 +63,7 @@ extension AppDelegate {
 
     @objc func togglePause() {
         monitor.setPaused(!monitor.isPaused)
-        pauseItem?.state = monitor.isPaused ? .on : .off
-        pauseItem?.title = monitor.isPaused
-            ? L10n.text("menu.resume-recording")
-            : L10n.text("menu.pause-recording")
+        updateRecordingPresentation()
     }
 
     @objc func changePosition(_ sender: NSMenuItem) {

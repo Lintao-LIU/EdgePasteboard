@@ -85,6 +85,7 @@
 "menu.operation-sounds.enabled" = "操作音效：已启用";
 "menu.pause-recording" = "暂停记录";
 "menu.quit" = "退出 Edge Pasteboard";
+"menu.record-clipboard-history" = "记录剪贴板历史";
 "menu.resume-recording" = "继续记录";
 "menu.retention" = "保留时间";
 "menu.show-clipboard" = "显示剪贴板";

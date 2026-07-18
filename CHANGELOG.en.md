@@ -7,6 +7,16 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-07-18
+
+### Changed
+
+- The menu bar keeps the native macOS Liquid Glass presentation and is regrouped around primary actions, preferences, and help.
+- Toggle items now use stable titles with native checkmarks for state; Clear History now lives in the History submenu.
+- Permission, login, and other dynamic states refresh whenever the menu opens; language, dock position, and history settings use single-selection semantics.
+
+## [0.2.1] - 2026-07-18
+
 ### Added
 
 - Added a Language submenu to the menu bar with five choices: Follow System, Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan).
