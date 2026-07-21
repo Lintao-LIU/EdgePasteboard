@@ -484,6 +484,36 @@ final class ClipboardModelTests: XCTestCase {
     }
 
     @MainActor
+    func testTextCardPreviewDoesNotEnterTextInteractionMode() throws {
+        let content = "一段很长的文本，用于确认点击正文不会进入文本编辑器或撑开卡片。"
+        let item = ClipboardItem(
+            id: UUID(),
+            kind: .text,
+            title: content,
+            content: content,
+            sourceApplication: "Tests",
+            sourceBundleIdentifier: nil,
+            createdAt: Date(),
+            imagePNGData: nil,
+            filePath: nil,
+            isPinned: false
+        )
+        let card = ClipboardCardItem()
+        card.view.frame = NSRect(x: 0, y: 0, width: 244, height: 120)
+        card.configure(with: item, shortcut: 1)
+        card.view.layoutSubtreeIfNeeded()
+
+        let label = try XCTUnwrap(descendants(of: card.view)
+            .compactMap { $0 as? NSTextField }
+            .first { $0.stringValue == content })
+        XCTAssertFalse(label.isEditable)
+        XCTAssertFalse(label.isSelectable)
+        XCTAssertTrue(label.refusesFirstResponder)
+        XCTAssertFalse(label.acceptsFirstResponder)
+        XCTAssertEqual(label.toolTip, content)
+    }
+
+    @MainActor
     func testNativeLiquidGlassUsesLayeredContainerAndCardSurface() throws {
         guard #available(macOS 26.0, *) else { return }
 

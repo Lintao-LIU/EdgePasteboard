@@ -2,8 +2,51 @@ import AppKit
 import Foundation
 
 @MainActor
+private final class ClipboardCardTextField: NSTextField {
+    func configureAsNonInteractive() {
+        isEditable = false
+        isSelectable = false
+        refusesFirstResponder = true
+    }
+
+    override var acceptsFirstResponder: Bool { false }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .arrow)
+    }
+}
+
+@MainActor
+private final class ClipboardCardContentView: NSView {
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .arrow)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        var ancestor = superview
+        while let view = ancestor {
+            if let collectionView = view as? NSCollectionView {
+                collectionView.mouseDown(with: event)
+                return
+            }
+            ancestor = view.superview
+        }
+        super.mouseDown(with: event)
+    }
+}
+
+@MainActor
 private class ClipboardCardBodyView: NSView {
     func configure(with item: ClipboardItem) {}
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .arrow)
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
     }
@@ -12,7 +55,7 @@ private class ClipboardCardBodyView: NSView {
 @MainActor
 private class TextualCardBodyView: ClipboardCardBodyView {
     private let symbolView = NSImageView()
-    private let label = NSTextField(wrappingLabelWithString: "")
+    private let label = ClipboardCardTextField(wrappingLabelWithString: "")
     private let symbolName: String
     private let textFont: NSFont
 
@@ -29,6 +72,7 @@ private class TextualCardBodyView: ClipboardCardBodyView {
 
         label.font = font
         label.textColor = .labelColor
+        label.configureAsNonInteractive()
         label.maximumNumberOfLines = 4
         label.lineBreakMode = .byWordWrapping
         label.cell?.truncatesLastVisibleLine = true
@@ -149,8 +193,8 @@ private final class ImageCardBodyView: ClipboardCardBodyView {
 @MainActor
 private final class FileCardBodyView: ClipboardCardBodyView {
     private let iconView = NSImageView()
-    private let nameLabel = NSTextField(wrappingLabelWithString: "")
-    private let stateLabel = NSTextField(labelWithString: "")
+    private let nameLabel = ClipboardCardTextField(wrappingLabelWithString: "")
+    private let stateLabel = ClipboardCardTextField(labelWithString: "")
     private var representedItemID: UUID?
     private var availabilityTask: Task<Void, Never>?
 
@@ -163,12 +207,14 @@ private final class FileCardBodyView: ClipboardCardBodyView {
 
         nameLabel.font = .systemFont(ofSize: 13.5, weight: .medium)
         nameLabel.textColor = .labelColor
+        nameLabel.configureAsNonInteractive()
         nameLabel.maximumNumberOfLines = 2
         nameLabel.lineBreakMode = .byTruncatingMiddle
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
         stateLabel.font = .systemFont(ofSize: 10.5)
         stateLabel.textColor = .secondaryLabelColor
+        stateLabel.configureAsNonInteractive()
         stateLabel.translatesAutoresizingMaskIntoConstraints = false
 
         let labels = NSStackView(views: [nameLabel, stateLabel])
@@ -246,11 +292,11 @@ private final class FileCardBodyView: ClipboardCardBodyView {
 final class ClipboardCardItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("ClipboardCardItem")
 
-    private let contentRoot = NSView()
+    private let contentRoot = ClipboardCardContentView()
     private let bodyHost = NSView()
     private let sourceIconView = NSImageView()
-    private let timeLabel = NSTextField(labelWithString: "")
-    private let shortcutLabel = NSTextField(labelWithString: "")
+    private let timeLabel = ClipboardCardTextField(labelWithString: "")
+    private let shortcutLabel = ClipboardCardTextField(labelWithString: "")
     private let pinView = NSImageView()
     private var bodyView: ClipboardCardBodyView?
     private var currentKind: ClipboardKind?
@@ -287,10 +333,12 @@ final class ClipboardCardItem: NSCollectionViewItem {
 
         timeLabel.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
         timeLabel.textColor = .secondaryLabelColor
+        timeLabel.configureAsNonInteractive()
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
 
         shortcutLabel.font = .monospacedSystemFont(ofSize: 10.5, weight: .semibold)
         shortcutLabel.textColor = .secondaryLabelColor
+        shortcutLabel.configureAsNonInteractive()
         shortcutLabel.alignment = .right
         shortcutLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -382,6 +430,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
 
         setImageCard(usesImagePreview)
         bodyView?.configure(with: item)
+        contentRoot.toolTip = usesImagePreview ? nil : item.content
         timeLabel.stringValue = item.relativeTime
         shortcutLabel.stringValue = shortcut <= 9 ? "⌘\(shortcut)" : ""
         shortcutLabel.isHidden = shortcut > 9
@@ -424,6 +473,7 @@ final class ClipboardCardItem: NSCollectionViewItem {
         view.setAccessibilityIdentifier(nil)
         sourceIconView.image = nil
         sourceIconView.toolTip = nil
+        contentRoot.toolTip = nil
         timeLabel.stringValue = ""
         shortcutLabel.stringValue = ""
         pinView.isHidden = true

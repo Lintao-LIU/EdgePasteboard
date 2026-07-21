@@ -20,7 +20,7 @@ assets:
 - `EdgePasteboard-<version>-macOS.zip`: in-app update archive; do not extract it manually
 - `EdgePasteboard-<version>-macOS.zip.sha256`: SHA-256 checksum for the update archive
 
-Edge Pasteboard requires macOS 14 or later. v1.0.0 is the first public release;
+Edge Pasteboard requires macOS 14 or later. v1.0.1 is the current patch release;
 the installer is not yet signed with an Apple Developer ID or notarized. If macOS blocks the app
 on first launch, right-click it and choose Open. If it is still blocked, open
 System Settings > Privacy & Security and choose Open Anyway.
@@ -29,7 +29,7 @@ After downloading the DMG and its checksum file, verify the download in
 Terminal:
 
 ```bash
-shasum -a 256 -c EdgePasteboard-1.0.0-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-1.0.1-macOS.dmg.sha256
 ```
 
 Current public test builds use ad-hoc code signing. Because their code identity
@@ -38,13 +38,12 @@ permission again after an update. This is a limitation of the test signing
 method. Updates can retain these permissions reliably once every release is
 signed with the same Developer ID certificate.
 
-## v1.0.0: first public release
+## v1.0.1: card interaction fixes
 
-- A native, lightweight macOS clipboard history utility for text, code, links, images, and files
-- An edge tray with search, type filters, keyboard selection, pinning, and retention policies
-- Optional automatic paste, launch at login, pause recording, local image storage, and cleanup
-- Native macOS Liquid Glass menu presentation with Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan)
-- Manual updates from Gitee Releases, verified with EdDSA and installed through Sparkle
+- Fixed the text cursor remaining over previews and previews capturing card clicks.
+- Fixed long text entering an interactive state and covering the copy time at the bottom of a card.
+- Kept long previews to four lines with the full content available through a tooltip and a stable card height.
+- v1.0.0 was the first public release. See [CHANGELOG.en.md](CHANGELOG.en.md) for the complete history.
 
 See [CHANGELOG.en.md](CHANGELOG.en.md) for the complete release history.
 
@@ -133,8 +132,8 @@ for the module structure.
 Maintainers can run:
 
 ```bash
-MARKETING_VERSION=1.0.0 \
-CURRENT_PROJECT_VERSION=9 \
+MARKETING_VERSION=1.0.1 \
+CURRENT_PROJECT_VERSION=10 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```

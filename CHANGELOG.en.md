@@ -7,6 +7,18 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-07-21
+
+This patch release fixes clipboard card mouse interaction and long-text
+preview behavior.
+
+### Fixed
+
+- Fixed the text cursor remaining after the pointer moved over a text preview.
+- Fixed text previews capturing mouse events and preventing other cards from being selected.
+- Fixed long text entering an interactive state and covering the copy time at the bottom of a card.
+- Kept long previews to four lines with the full content available through a tooltip, while preserving a stable card height.
+
 ## [1.0.0] - 2026-07-21
 
 The first public release. Edge Pasteboard is a native, lightweight macOS

@@ -18,27 +18,26 @@
 - `EdgePasteboard-<版本>-macOS.zip`：应用内更新使用，无需手动解压
 - `EdgePasteboard-<版本>-macOS.zip.sha256`：更新包的 SHA-256 校验文件
 
-Edge Pasteboard 支持 macOS 14 及以上版本。v1.0.0 是首个公开发行版本；目前安装包
+Edge Pasteboard 支持 macOS 14 及以上版本。v1.0.1 是当前最新补丁版本；目前安装包
 尚未使用 Apple Developer ID 签名和公证。首次启动如果被 macOS 拦截，请右键应用
 选择“打开”；仍无法打开时，前往“系统设置 → 隐私与安全性”选择“仍要打开”。
 
 下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-1.0.0-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-1.0.1-macOS.dmg.sha256
 ```
 
 当前公开测试包使用 ad-hoc 签名。由于每次构建后的代码身份都会变化，macOS 可能在
 升级后要求重新授予剪贴板或辅助功能权限。这是测试包签名方式的限制；使用同一张
 Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 
-## v1.0.0 首次发行
+## v1.0.1 修复卡片交互
 
-- 原生、轻量的 macOS 剪贴板历史工具，支持文本、代码、链接、图片和文件历史
-- 从屏幕边缘呼出托盘，支持搜索、类型筛选、键盘选择、置顶和历史保留策略
-- 可选自动粘贴、登录时启动、暂停记录，以及本地图片存储和自动清理
-- 菜单栏使用原生 macOS Liquid Glass，并提供简体中文、English、繁體中文（香港）和繁體中文（台灣）
-- 通过 Gitee Release 手动检查更新；更新经过 EdDSA 验签后由 Sparkle 安装
+- 修复文本预览鼠标光标残留为输入标记的问题，文本不会再抢占卡片点击。
+- 修复点击长文本后内容进入交互状态并遮挡底部复制时间的问题。
+- 长文本保持最多四行预览，完整内容通过提示查看，卡片高度保持稳定。
+- v1.0.0 为首个公开发行版本，完整功能与历史记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -118,8 +117,8 @@ open dist/EdgePasteboard.app
 维护者可以运行：
 
 ```bash
-MARKETING_VERSION=1.0.0 \
-CURRENT_PROJECT_VERSION=9 \
+MARKETING_VERSION=1.0.1 \
+CURRENT_PROJECT_VERSION=10 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```
