@@ -7,6 +7,20 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-07-21
+
+The first public release. Edge Pasteboard is a native, lightweight macOS
+clipboard history utility with text, code, link, image, and file history;
+an edge tray; search and filters; keyboard controls; pinning; local storage;
+optional automatic paste; four interface languages; and manual updates from
+Gitee.
+
+### Changed
+
+- Uses the native macOS Liquid Glass menu and groups it around primary actions, preferences, and help.
+- Uses stable toggle titles with native checkmarks; permission and other dynamic states refresh when the menu opens.
+- Uses native single-selection behavior for language, dock position, and history settings; Clear History... lives in the History submenu.
+
 ## [0.2.2] - 2026-07-18
 
 ### Changed

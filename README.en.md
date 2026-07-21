@@ -10,7 +10,7 @@ from the edge of the screen.
 
 ## Download
 
-[Download the latest release from Gitee](https://gitee.com/beyondego/EdgePasteboard/releases)
+[GitHub Releases](https://github.com/Lintao-LIU/EdgePasteboard/releases) | [Gitee Releases](https://gitee.com/beyondego/EdgePasteboard/releases)
 
 Releases that support in-app updates include both installation and update
 assets:
@@ -20,8 +20,8 @@ assets:
 - `EdgePasteboard-<version>-macOS.zip`: in-app update archive; do not extract it manually
 - `EdgePasteboard-<version>-macOS.zip.sha256`: SHA-256 checksum for the update archive
 
-Edge Pasteboard requires macOS 14 or later. The public test builds on Gitee are
-not yet signed with an Apple Developer ID or notarized. If macOS blocks the app
+Edge Pasteboard requires macOS 14 or later. v1.0.0 is the first public release;
+the installer is not yet signed with an Apple Developer ID or notarized. If macOS blocks the app
 on first launch, right-click it and choose Open. If it is still blocked, open
 System Settings > Privacy & Security and choose Open Anyway.
 
@@ -29,7 +29,7 @@ After downloading the DMG and its checksum file, verify the download in
 Terminal:
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.2.2-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-1.0.0-macOS.dmg.sha256
 ```
 
 Current public test builds use ad-hoc code signing. Because their code identity
@@ -38,13 +38,13 @@ permission again after an update. This is a limitation of the test signing
 method. Updates can retain these permissions reliably once every release is
 signed with the same Developer ID certificate.
 
-## What's new in v0.2.2
+## v1.0.0: first public release
 
-- Keeps the native macOS Liquid Glass menu bar appearance and follows system appearance and accessibility settings
-- Regroups the menu around primary actions, preferences, and help so common commands are easier to find
-- Uses stable titles for history recording, automatic paste, sound effects, and launch at login, with native checkmarks showing their current state
-- Moves Clear History... into the History submenu and refreshes permissions and other dynamic states whenever the menu opens
-- Uses native single-selection behavior for language, dock position, and history settings
+- A native, lightweight macOS clipboard history utility for text, code, links, images, and files
+- An edge tray with search, type filters, keyboard selection, pinning, and retention policies
+- Optional automatic paste, launch at login, pause recording, local image storage, and cleanup
+- Native macOS Liquid Glass menu presentation with Simplified Chinese, English, Traditional Chinese (Hong Kong), and Traditional Chinese (Taiwan)
+- Manual updates from Gitee Releases, verified with EdDSA and installed through Sparkle
 
 See [CHANGELOG.en.md](CHANGELOG.en.md) for the complete release history.
 
@@ -116,7 +116,7 @@ You need macOS, Xcode 26 (or another Swift 6.2-compatible toolchain), and Apple
 Command Line Tools.
 
 ```bash
-git clone https://gitee.com/beyondego/EdgePasteboard.git
+git clone https://github.com/Lintao-LIU/EdgePasteboard.git
 cd EdgePasteboard
 swift test
 ./build_app.sh
@@ -133,15 +133,15 @@ for the module structure.
 Maintainers can run:
 
 ```bash
-MARKETING_VERSION=0.2.2 \
-CURRENT_PROJECT_VERSION=8 \
+MARKETING_VERSION=1.0.0 \
+CURRENT_PROJECT_VERSION=9 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```
 
 The script performs a Release build, signs nested code, creates and mounts the
 DMG for a self-check, and generates a DMG, an OTA ZIP, and both `.sha256` files
-under `dist/` for upload to Gitee Release Assets. `UPDATE_APPCAST=1` also uses
+under `dist/` for upload to GitHub or Gitee Release Assets. `UPDATE_APPCAST=1` also uses
 the EdDSA private key in the keychain to update `appcast.xml` at the repository
 root. See [UPDATES.md](Documentation/UPDATES.md) for the full release order and
 key backup requirements.
@@ -160,6 +160,7 @@ of a future separate App Store target.
 
 The project prioritizes making the core experience dependable before expanding
 its feature set. Bugs, improvement ideas, and contributions are welcome in
+[GitHub Issues](https://github.com/Lintao-LIU/EdgePasteboard/issues) or
 [Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues). Reproduction
 steps, the macOS version, and screenshots are usually the most useful details.
 Pull Requests are welcome too; please read [CONTRIBUTING.md](CONTRIBUTING.md) and

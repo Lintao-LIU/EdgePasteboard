@@ -9,7 +9,7 @@
 
 ## 下载
 
-[前往 Gitee Releases 下载最新版本](https://gitee.com/beyondego/EdgePasteboard/releases)
+[GitHub Releases](https://github.com/Lintao-LIU/EdgePasteboard/releases) | [Gitee Releases](https://gitee.com/beyondego/EdgePasteboard/releases)
 
 从支持应用内更新的版本开始，Release Assets 会提供安装包和更新包：
 
@@ -18,27 +18,27 @@
 - `EdgePasteboard-<版本>-macOS.zip`：应用内更新使用，无需手动解压
 - `EdgePasteboard-<版本>-macOS.zip.sha256`：更新包的 SHA-256 校验文件
 
-Edge Pasteboard 支持 macOS 14 及以上版本。目前 Gitee 上提供的是公开测试包，
+Edge Pasteboard 支持 macOS 14 及以上版本。v1.0.0 是首个公开发行版本；目前安装包
 尚未使用 Apple Developer ID 签名和公证。首次启动如果被 macOS 拦截，请右键应用
 选择“打开”；仍无法打开时，前往“系统设置 → 隐私与安全性”选择“仍要打开”。
 
 下载 DMG 和校验文件后，可以在终端中确认文件完整性：
 
 ```bash
-shasum -a 256 -c EdgePasteboard-0.2.2-macOS.dmg.sha256
+shasum -a 256 -c EdgePasteboard-1.0.0-macOS.dmg.sha256
 ```
 
 当前公开测试包使用 ad-hoc 签名。由于每次构建后的代码身份都会变化，macOS 可能在
 升级后要求重新授予剪贴板或辅助功能权限。这是测试包签名方式的限制；使用同一张
 Developer ID 证书签名后，后续更新才能稳定继承这些授权。
 
-## v0.2.2 有什么变化
+## v1.0.0 首次发行
 
-- 状态栏菜单继续使用 macOS 原生 Liquid Glass，并自动适配系统外观与辅助功能设置
-- 菜单按主要操作、偏好设置和帮助重新分组，常用功能更容易找到
-- 记录历史、自动粘贴、操作音效和登录启动使用稳定标题，由系统勾选显示当前状态
-- “清空历史…”移入“历史记录”子菜单；打开菜单时会刷新权限及其他动态状态
-- 语言、停靠位置和历史设置使用系统单选语义，当前选项更清楚
+- 原生、轻量的 macOS 剪贴板历史工具，支持文本、代码、链接、图片和文件历史
+- 从屏幕边缘呼出托盘，支持搜索、类型筛选、键盘选择、置顶和历史保留策略
+- 可选自动粘贴、登录时启动、暂停记录，以及本地图片存储和自动清理
+- 菜单栏使用原生 macOS Liquid Glass，并提供简体中文、English、繁體中文（香港）和繁體中文（台灣）
+- 通过 Gitee Release 手动检查更新；更新经过 EdDSA 验签后由 Sparkle 安装
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -102,7 +102,7 @@ macOS 的剪贴板访问权限用于生成历史；辅助功能权限只在你�
 需要 macOS、Xcode 26（或兼容 Swift 6.2 的工具链）以及 Apple Command Line Tools。
 
 ```bash
-git clone https://gitee.com/beyondego/EdgePasteboard.git
+git clone https://github.com/Lintao-LIU/EdgePasteboard.git
 cd EdgePasteboard
 swift test
 ./build_app.sh
@@ -118,14 +118,14 @@ open dist/EdgePasteboard.app
 维护者可以运行：
 
 ```bash
-MARKETING_VERSION=0.2.2 \
-CURRENT_PROJECT_VERSION=8 \
+MARKETING_VERSION=1.0.0 \
+CURRENT_PROJECT_VERSION=9 \
 UPDATE_APPCAST=1 \
 Scripts/build_dmg.sh
 ```
 
 脚本会执行 Release 构建、嵌套代码签名、DMG 创建、挂载自检和校验，并在 `dist/`
-中生成可上传到 Gitee Release Assets 的 DMG、OTA ZIP 及各自的 `.sha256` 文件。
+中生成可上传到 GitHub 或 Gitee Release Assets 的 DMG、OTA ZIP 及各自的 `.sha256` 文件。
 `UPDATE_APPCAST=1` 还会使用钥匙串中的 EdDSA 私钥更新仓库根目录的 `appcast.xml`。
 完整发布顺序和密钥备份要求见 [UPDATES.md](Documentation/UPDATES.md)。
 
@@ -140,8 +140,9 @@ NOTARYTOOL_PROFILE=EdgePasteboard-Notary Scripts/build_dmg.sh
 ## 反馈与参与
 
 这个项目会优先把基础体验做稳，再考虑增加功能。遇到问题、有改进建议，或者希望
-一起完善它，都可以在 [Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues)
-里直接说；复现步骤、macOS 版本和截图通常最有帮助。Pull Request 也欢迎，提交前
+一起完善它，都可以在 [GitHub Issues](https://github.com/Lintao-LIU/EdgePasteboard/issues)
+或 [Gitee Issues](https://gitee.com/beyondego/EdgePasteboard/issues) 里直接说；复现步骤、
+macOS 版本和截图通常最有帮助。Pull Request 也欢迎，提交前
 请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 并跑一次 `swift test`。安全问题请按
 [SECURITY.md](SECURITY.md) 中的方式私下报告。
 
